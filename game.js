@@ -36,6 +36,22 @@
     restartPauseBtn: $('#restartFromPauseBtn'),
     againBtn: $('#againBtn'),
     menuBtn: $('#menuBtn'),
+    overDenBtn: $('#overDenBtn'),
+    overUnlockBtn: $('#overUnlockBtn'),
+    overUnlockName: $('#overUnlockName'),
+    customizeBtn: $('#customizeBtn'),
+    customizeSwatch: $('#customizeSwatch'),
+    customizeCount: $('#customizeCount'),
+    startMeta: $('#startMeta'),
+    denScreen: $('#denScreen'),
+    denCloseBtn: $('#denCloseBtn'),
+    denGrid: $('#denGrid'),
+    denBest: $('#denBest'),
+    denNext: $('#denNext'),
+    denBar: $('#denBar'),
+    denBarFill: $('#denBarFill'),
+    unlockToast: $('#unlockToast'),
+    unlockToastName: $('#unlockToastName'),
     soundBtn: $('#soundBtn'),
     pauseBtn: $('#pauseBtn'),
     jumpBtn: $('#jumpBtn'),
@@ -63,6 +79,10 @@
   const BIRD_AT = 10;               // seconds before the first pterodactyl
   const STORE_KEY = 'dino-run-best-v1';
   const SOUND_KEY = 'dino-run-sound-v1';
+  const DIST_KEY = 'dino-run-distance-v1';
+  const SKIN_KEY = 'dino-run-skin-v1';
+  const UNLOCK_STEP = 10000;        // metres of best run between dino unlocks
+  const HUNTER_GAP = 96;            // logical px between the dino and the ranger
   const STEP = 1 / 60;
 
   /* ------------------------------------------------------------------ *
@@ -118,6 +138,185 @@
   };
 
   /* ------------------------------------------------------------------ *
+   *  Dino roster — one new look unlocks every 10,000 m of best distance
+   *  Palettes are mixed from day → night exactly like the world palette.
+   *  Gear is pixel art in body-cell coordinates, drawn behind or in front
+   *  of the shared dino body so every skin keeps the same hitbox & size.
+   * ------------------------------------------------------------------ */
+  function dayPalette(dino, dinoHi, dinoShade, scarf, scarfHi, scarfShade, gear, gearHi, gearShade, accent, accentHi) {
+    return { dino, dinoHi, dinoShade, eye: '#fff5df', pupil: '#251841', scarf, scarfHi, scarfShade, gear, gearHi, gearShade, accent, accentHi };
+  }
+  function nightPalette(dino, dinoHi, dinoShade, scarf, scarfHi, scarfShade, gear, gearHi, gearShade, accent, accentHi) {
+    return { dino, dinoHi, dinoShade, eye: '#1b163f', pupil: '#f6ecdc', scarf, scarfHi, scarfShade, gear, gearHi, gearShade, accent, accentHi };
+  }
+
+  // Stegosaurus plates: a row of rounded diamonds riding the back.
+  function makePlate(c, top) {
+    return [
+      [c, top, '+'],
+      [c - 1, top + 1, 'G'], [c, top + 1, '+'], [c + 1, top + 1, 'G'],
+      [c - 2, top + 2, '-'], [c - 1, top + 2, 'G'], [c, top + 2, '+'], [c + 1, top + 2, 'G'], [c + 2, top + 2, '-'],
+      [c - 2, top + 3, '-'], [c - 1, top + 3, 'G'], [c, top + 3, 'G'], [c + 1, top + 3, 'G'], [c + 2, top + 3, '-'],
+      [c - 1, top + 4, '-'], [c, top + 4, '-'], [c + 1, top + 4, '-'],
+    ];
+  }
+  // Dragon dorsal fins: swept triangular flames with a hot tip.
+  function makeFin(c, top) {
+    return [
+      [c, top, 'A'],
+      [c, top + 1, '+'], [c + 1, top + 1, 'G'],
+      [c, top + 2, 'G'], [c + 1, top + 2, 'G'], [c + 2, top + 2, '-'],
+      [c, top + 3, 'G'], [c + 1, top + 3, 'G'], [c + 2, top + 3, 'G'], [c + 3, top + 3, '-'],
+      [c, top + 4, '-'], [c + 1, top + 4, 'G'], [c + 2, top + 4, 'G'], [c + 3, top + 4, 'G'], [c + 4, top + 4, '-'],
+    ];
+  }
+
+  const RAPTOR_CREST_ROWS = [
+    '..+..+....',
+    '.+G.+G.+..',
+    '.+GG+GG+G.',
+    '..+GGGGG+.',
+    '...++GGG+.',
+    '....-GGG..',
+    '.....--...',
+  ];
+  const FRILL_ROWS = [
+    '......+++++++++.....',
+    '.....++GGGGGGG++....',
+    '....+GGGGGGaaGGG+...',
+    '...++GGGGGGGGGGG+-..',
+    '...+GaaGGGGGGGGGG-..',
+    '..+GGaaGGGGGGGGGGG-.',
+    '..+GGGGGGGGGGGGGGG-.',
+    '..+GGGGGGGGGGGGGGG-.',
+    '..+aaGGGGGGGGGGGGG-.',
+    '..+AaGGGGGGGGGGGGG-.',
+    '..++GGGGGGGGGGGGG--.',
+    '...+GGGGGGGGGGGGG-..',
+    '...++GGGGGGGGGGG--..',
+    '....++GGGGGGGGG--...',
+    '......--GGGGG--.....',
+    '........-----.......',
+  ];
+  const SAIL_ROWS = [
+    '.......+++.....',
+    '.....+++++++...',
+    '....+GGGGGGGG..',
+    '...+GGGGGGGGGG.',
+    '..GGaGGaGGaGGG.',
+    '.GGGaGGaGGaGGGG',
+    'GGGGaGGaGGaGGGG',
+    'G-GGaGGaGGaGGGG',
+    'G-GGaGGaGGaGG-.',
+    'G-GGaGGaGGaGG-.',
+    '.GGGaGGaGGaG-..',
+    '..GGaGGaGGa-...',
+    '...--------....',
+    '....------.....',
+    '.....----......',
+  ];
+  const CROWN_ROWS = ['G...G...G', 'G+..G..+G', 'G+++G+++G', 'GGGGGGGGG', 'GaGaGaGaG'];
+  const CRYSTAL_S = ['..+..', '.+G+.', '+GGG+', '+G-G+', '.+G-.', '..--.'];
+  const CRYSTAL_M = ['..++..', '.+GG+.', '.+GG+.', '+GGGG+', '+GG-G+', '.GGG-+', '.+GG-.', '..--..'];
+  const CRYSTAL_L = ['...++..', '..+GG+.', '..+GG+.', '.+GGGG+', '.+GGGG+', '+GG-GG+', '+GG-G-+', '.+GGG-.', '..+G-..', '...--..'];
+  const DRAGON_HORNS = ['.+...+......', '.+G..+G.....', '..+G..+G....', '...+G..+G...', '....GG..GG..'];
+
+  const SKINS = [
+    {
+      id: 'classic', name: 'Classic', unlock: 0,
+      day: dayPalette('#251841', '#3d2a6f', '#170f2d', '#ff5b4d', '#ff8b6d', '#d63847', '#ffd45c', '#fff2b0', '#c8903a', '#ff9f45', '#ffe08a'),
+      night: nightPalette('#f6ecdc', '#ffffff', '#d3c3e2', '#ff6b5d', '#ff9d86', '#d94351', '#ffe27c', '#fffad2', '#d6ac52', '#ffb07a', '#ffe8c0'),
+    },
+    {
+      id: 'raptor', name: 'Raptor', unlock: UNLOCK_STEP,
+      day: dayPalette('#2f8f5b', '#6ad895', '#1b5a49', '#ffd45c', '#fff0a8', '#d0942f', '#ffd45c', '#fff5c2', '#c68b2e', '#ff9f45', '#ffe08a'),
+      night: nightPalette('#9fe6b4', '#e2ffe9', '#69b68f', '#ffe27c', '#fff6cf', '#d6a84e', '#ffe27c', '#fff6cf', '#d6a84e', '#ffb07a', '#ffe8c0'),
+      gear: {
+        stand: {
+          back: [{ cells: [[2, 7, '+'], [3, 7, 'G'], [1, 8, 'G'], [2, 8, '+'], [3, 8, 'G'], [0, 9, 'G'], [1, 9, 'G'], [2, 9, '+']] }],
+          front: [{ rows: RAPTOR_CREST_ROWS, ox: 8, oy: -4 }],
+        },
+        duck: {
+          back: [{ cells: [[0, 4, '+'], [1, 4, 'G'], [0, 5, 'G'], [1, 5, '+'], [2, 5, 'G'], [1, 6, 'G']] }],
+          front: [{ rows: RAPTOR_CREST_ROWS, ox: 12, oy: -4 }],
+        },
+      },
+    },
+    {
+      id: 'stego', name: 'Spike', unlock: UNLOCK_STEP * 2,
+      day: dayPalette('#c96a2e', '#f2a14b', '#8a3f2a', '#3fb7c9', '#8fe6ef', '#237e9c', '#2f9c92', '#7fe0c8', '#1b606a', '#ffe27c', '#fff6cf'),
+      night: nightPalette('#ffc984', '#ffe7bd', '#c9915f', '#7fdcf0', '#c8f6ff', '#3f96b8', '#6fd8c8', '#c4f8ec', '#3c9a94', '#ffe9a8', '#fff8d8'),
+      gear: {
+        stand: { back: [{ cells: [...makePlate(2, 5), ...makePlate(6, 4), ...makePlate(10, 1)] }] },
+        duck: { back: [{ cells: [...makePlate(3, 3), ...makePlate(7, 2), ...makePlate(11, 0)] }] },
+      },
+    },
+    {
+      id: 'trix', name: 'Trix', unlock: UNLOCK_STEP * 3,
+      day: dayPalette('#c2417a', '#f272a4', '#822b63', '#ffd45c', '#fff0a8', '#d0942f', '#ffe0a8', '#fff6dc', '#c9925c', '#ff8a5c', '#ffd0b0'),
+      night: nightPalette('#ff9cc4', '#ffd9e8', '#c76c9e', '#ffe27c', '#fff6cf', '#d6a84e', '#ffe9c4', '#fff8e8', '#cfaa7c', '#ff9a80', '#ffe0d2'),
+      gear: {
+        stand: {
+          back: [{ rows: FRILL_ROWS, ox: 4, oy: -4 }],
+          front: [{ cells: [[19, 0, '-'], [20, -1, 'G'], [21, -2, '+'], [21, -3, 'A'], [23, 2, '-'], [24, 1, 'G'], [24, 0, 'A']] }],
+        },
+        duck: {
+          back: [{ rows: FRILL_ROWS, ox: 7, oy: -4 }],
+          front: [{ cells: [[22, 0, '-'], [23, -1, 'G'], [24, -2, '+'], [24, -3, 'A'], [26, 1, '-'], [27, 0, 'G'], [27, -1, 'A']] }],
+        },
+      },
+    },
+    {
+      id: 'spino', name: 'Riptide', unlock: UNLOCK_STEP * 4,
+      day: dayPalette('#3b7fd4', '#7cc0f5', '#27518f', '#fff1c9', '#ffffff', '#d9b987', '#e8564f', '#ff9b76', '#a8323f', '#ffe27c', '#fff6cf'),
+      night: nightPalette('#93cdf7', '#d9f0ff', '#6598cf', '#fff0cf', '#ffffff', '#d9b987', '#ff8f7e', '#ffc7ad', '#c95b5e', '#ffe6b0', '#fffbe8'),
+      gear: {
+        stand: { back: [{ rows: SAIL_ROWS, ox: 1, oy: -3 }] },
+        duck: { back: [{ rows: SAIL_ROWS, ox: 2, oy: -3 }] },
+      },
+    },
+    {
+      id: 'midas', name: 'Midas', unlock: UNLOCK_STEP * 5,
+      day: dayPalette('#e08a24', '#ffc45c', '#a3541c', '#ff4f6a', '#ff9aae', '#c22f52', '#ffe680', '#fffbe0', '#cfa23a', '#ff6b5d', '#ffb09a'),
+      night: nightPalette('#ffcf73', '#fff0b8', '#c9943f', '#ff7f96', '#ffc0cc', '#c94a67', '#fff0a0', '#fffce8', '#d9b45a', '#ff8f8f', '#ffd2d2'),
+      gear: {
+        stand: { front: [{ rows: CROWN_ROWS, ox: 13, oy: -4 }] },
+        duck: { front: [{ rows: CROWN_ROWS, ox: 16, oy: -4 }] },
+      },
+    },
+    {
+      id: 'frost', name: 'Frost', unlock: UNLOCK_STEP * 6,
+      day: dayPalette('#4fb7cf', '#b7f4fb', '#2b7596', '#7b4bd6', '#b793ff', '#53309e', '#d7f7ff', '#ffffff', '#7fb8dc', '#3aa6d8', '#a8ecff'),
+      night: nightPalette('#c6efff', '#ffffff', '#8ec8e6', '#b69cff', '#e2d6ff', '#7d63d6', '#e3faff', '#ffffff', '#8fc7e8', '#8bd8ff', '#e6fbff'),
+      gear: {
+        stand: {
+          back: [{ rows: CRYSTAL_S, ox: 0, oy: 4 }, { rows: CRYSTAL_M, ox: 3, oy: 2 }, { rows: CRYSTAL_L, ox: 7, oy: -2 }],
+          front: [{ cells: [[23, 2, '-'], [24, 1, 'G'], [24, 0, '+']] }],
+        },
+        duck: {
+          back: [{ rows: CRYSTAL_S, ox: 2, oy: 3 }, { rows: CRYSTAL_M, ox: 6, oy: 1 }, { rows: CRYSTAL_L, ox: 10, oy: -2 }],
+          front: [{ cells: [[26, 1, '-'], [27, 0, 'G'], [27, -1, '+']] }],
+        },
+      },
+    },
+    {
+      id: 'blaze', name: 'Blaze', unlock: UNLOCK_STEP * 7,
+      day: dayPalette('#c52b4c', '#ff6b6b', '#7c1739', '#b8f26d', '#e8ffc0', '#6cae45', '#ffe066', '#fff6c2', '#cf9a35', '#ff9f45', '#ffd7a0'),
+      night: nightPalette('#ff9d9d', '#ffe0d6', '#c86a7e', '#c9ff8a', '#f0ffd2', '#8cc75f', '#ffe58a', '#fff9d6', '#d1a653', '#ffbe8c', '#ffe3c8'),
+      gear: {
+        stand: {
+          back: [{ cells: [...makeFin(0, 5), ...makeFin(5, 3), ...makeFin(10, 0)] }],
+          front: [{ rows: DRAGON_HORNS, ox: 12, oy: -4 }],
+        },
+        duck: {
+          back: [{ cells: [...makeFin(1, 4), ...makeFin(5, 2), ...makeFin(9, 0)] }],
+          front: [{ rows: DRAGON_HORNS, ox: 16, oy: -4 }],
+        },
+      },
+    },
+  ];
+
+  /* ------------------------------------------------------------------ *
    *  Tiny color helpers
    * ------------------------------------------------------------------ */
   const rgbCache = new Map();
@@ -143,6 +342,22 @@
       out[key] = Array.isArray(a) ? a.map((c, i) => mixColor(c, b[i], t)) : mixColor(a, b, t);
     }
     return out;
+  }
+  function getSkin(id) {
+    for (let i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
+    return SKINS[0];
+  }
+  function currentSkin() {
+    return getSkin(currentSkinId);
+  }
+  // Copy the mixed world palette and layer the equipped dino's colours on top.
+  function skinPalette(base, qNight) {
+    const P = Object.assign({}, base);
+    const pal = currentSkin();
+    for (const key of Object.keys(pal.day)) {
+      P[key] = mixColor(pal.day[key], pal.night[key], qNight);
+    }
+    return P;
   }
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -491,6 +706,16 @@
     newBest() {
       [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(f, 0.16, { type: 'square', gain: 0.04, delay: 0.25 + i * 0.09 }));
     },
+    unlock() {
+      [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.13, { type: 'square', gain: 0.038, delay: i * 0.075 }));
+    },
+    select() {
+      tone(523.3, 0.07, { type: 'triangle', gain: 0.045 });
+      tone(784, 0.1, { type: 'triangle', gain: 0.04, delay: 0.055 });
+    },
+    deny() {
+      tone(170, 0.09, { type: 'square', gain: 0.03, slideTo: 120 });
+    },
   };
   /* ------------------------------------------------------------------ *
    *  Game state
@@ -512,6 +737,14 @@
   let best = 0;
   let newBest = false;
   let startScoreAt = 0;
+  let bestDistance = 0;              // best run distance in metres (drives dino unlocks)
+  let currentSkinId = 'classic';
+  let denOpen = false;
+  let denReturnFocus = null;
+  let newUnlocksThisRun = [];
+  let unlockToastT = 0;
+  let lastPersistedDistance = 0;
+  const denItems = new Map();
 
   let obstacles = [];
   let eggs = [];
@@ -550,6 +783,36 @@
   let swipeDucked = false;
 
   try { best = parseInt(localStorage.getItem(STORE_KEY) || '0', 10) || 0; } catch (_) { best = 0; }
+  try { bestDistance = Math.max(0, Math.floor(parseInt(localStorage.getItem(DIST_KEY) || '0', 10) || 0)); } catch (_) { bestDistance = 0; }
+  lastPersistedDistance = bestDistance;
+  try {
+    const savedSkin = localStorage.getItem(SKIN_KEY);
+    if (savedSkin && getSkin(savedSkin).id === savedSkin) currentSkinId = savedSkin;
+  } catch (_) { /* storage disabled */ }
+  if (!isSkinUnlocked(currentSkinId)) currentSkinId = 'classic';
+
+  function unlockedCount(atMeters = bestDistance) {
+    let n = 0;
+    for (let i = 0; i < SKINS.length; i++) if (SKINS[i].unlock <= atMeters) n++;
+    return n;
+  }
+  function isSkinUnlocked(id, atMeters = bestDistance) {
+    const s = getSkin(id);
+    return s.id === id && s.unlock <= atMeters;
+  }
+  function nextSkinUnlock(atMeters = bestDistance) {
+    for (let i = 0; i < SKINS.length; i++) if (SKINS[i].unlock > atMeters) return SKINS[i];
+    return null;
+  }
+  function distanceMeters() {
+    return Math.floor(runDistance * 0.5);
+  }
+  function persistProgress() {
+    try { localStorage.setItem(DIST_KEY, String(Math.max(0, Math.floor(bestDistance)))); } catch (_) { /* ignore */ }
+  }
+  function persistSkin() {
+    try { localStorage.setItem(SKIN_KEY, currentSkinId); } catch (_) { /* ignore */ }
+  }
 
   /* ------------------------------------------------------------------ *
    *  Canvas sizing: keeps pixel art crisp at any stage aspect ratio
@@ -559,17 +822,20 @@
     const cw = Math.max(240, box.width);
     const ch = Math.max(220, box.height);
     // In landscape, fit a 270-unit-tall scene. In portrait, keep at least
-    // ~240 units across so the runner has room to breathe, and grow the sky.
-    const minLogicalW = clamp(cw / 2.2, 240, 400);
+    // ~260 units across so the runner, the chasing ranger and oncoming hazards
+    // all have room to breathe, and grow the sky.
+    const minLogicalW = clamp(cw / 2.2, 300, 400);
     scale = Math.min(ch / 270, cw / minLogicalW);
     const nw = Math.max(200, Math.floor(cw / scale));
     const nh = Math.max(200, Math.floor(ch / scale));
     if (nw === W && nh === H && canvas.width === nw && canvas.height === nh) return;
     W = nw; H = nh;
     groundY = H - GROUND_H;
-    baseRunnerX = Math.round(W * 0.16);
-    if (state !== 'playing') runnerX = baseRunnerX;
-    else runnerX = baseRunnerX;
+    // The runner sits comfortably forward of the chasing ranger on every
+    // stage size; on narrow phones it still leaves a clear air gap while
+    // keeping enough runway for oncoming hazards.
+    baseRunnerX = Math.round(clamp(W * 0.26, 78, 190));
+    runnerX = baseRunnerX;
     canvas.width = W;
     canvas.height = H;
     ctx.imageSmoothingEnabled = false;
@@ -994,30 +1260,158 @@
     if (flower) drawFlower(Math.round(x) + (kind === 'big' ? 14 : 10), top - 1, P);
   }
 
-  function drawScarf(P, ax, ay, droop, flutter) {
+  /* ------------------------------------------------------------------ *
+   *  Shared dino renderer (game canvas + Dino den previews)
+   * ------------------------------------------------------------------ */
+  const GEAR_MAP = { 'G': 'gear', '+': 'gearHi', '-': 'gearShade', 'a': 'accent', 'A': 'accentHi', 's': 'scarfShade', 'S': 'scarf', 'd': 'scarfHi' };
+  const gearCache = new Map();
+
+  // Flatten a skin's gear pixel art into [x, y, w, h, paletteKey] rects in px.
+  function getGearRects(skin, layer, duck) {
+    const key = skin.id + ':' + layer + (duck ? ':d' : ':s');
+    let rects = gearCache.get(key);
+    if (rects) return rects;
+    rects = [];
+    const pack = skin.gear && skin.gear[duck ? 'duck' : 'stand'];
+    const items = pack && pack[layer];
+    if (items) {
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.rows) {
+          const ox = it.ox || 0, oy = it.oy || 0;
+          for (let r = 0; r < it.rows.length; r++) {
+            const row = it.rows[r];
+            for (let c = 0; c < row.length; c++) {
+              const ch = row[c];
+              if (ch === '.' || ch === ' ') continue;
+              rects.push([(ox + c) * CELL, (oy + r) * CELL, CELL, CELL, GEAR_MAP[ch] || ch]);
+            }
+          }
+        }
+        if (it.cells) {
+          for (let j = 0; j < it.cells.length; j++) {
+            const cell = it.cells[j];
+            rects.push([cell[0] * CELL, cell[1] * CELL, CELL, CELL, GEAR_MAP[cell[2]] || cell[2]]);
+          }
+        }
+      }
+    }
+    gearCache.set(key, rects);
+    return rects;
+  }
+
+  function drawGearOn(target, skin, layer, duck, x, top, P) {
+    const rects = getGearRects(skin, layer, duck);
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      target.fillStyle = P[r[4]];
+      target.fillRect(x + r[0], top + r[1], r[2], r[3]);
+    }
+  }
+
+  function drawSpriteOn(target, name, rows, map, x, y, P) {
+    const sprite = parseSprite(name, rows, map);
+    for (let i = 0; i < sprite.length; i++) {
+      const p = sprite[i];
+      target.fillStyle = P[p[4]] || P.dino;
+      target.fillRect(x + p[0], y + p[1], p[2], p[3]);
+    }
+  }
+
+  function drawLegsOn(target, rects, x, top, P) {
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      target.fillStyle = P[r[3] === '+' ? 'dinoHi' : r[3] === '-' ? 'dinoShade' : 'dino'];
+      target.fillRect(x + r[1] * CELL, top + r[0] * CELL, r[2] * CELL, CELL);
+    }
+  }
+
+  function drawDeadEyeOn(target, x, top, colCell, rowCell, P) {
+    // A classic X eye in a 4×4 pixel block at the sprite's eye position
+    const ex = x + colCell * CELL, ey = top + rowCell * CELL;
+    target.fillStyle = P.eye;
+    target.fillRect(ex, ey, 4, 4);
+    target.fillStyle = P.pupil;
+    target.fillRect(ex, ey, 1, 1);
+    target.fillRect(ex + 3, ey, 1, 1);
+    target.fillRect(ex + 1, ey + 1, 2, 2);
+    target.fillRect(ex, ey + 3, 1, 1);
+    target.fillRect(ex + 3, ey + 3, 1, 1);
+  }
+
+  // Draws the dino body, legs, gear and face (scarf is layered separately so
+  // it can flutter). `top` is the top of the standing body / ducking body.
+  function drawCharacterOn(target, skin, x, top, P, opts) {
+    opts = opts || {};
+    const duck = !!opts.duck;
+    const pose = opts.pose || 'idle';
+    const dead = !!opts.dead;
+    const blink = !!opts.blink;
+
+    if (duck) {
+      drawGearOn(target, skin, 'back', true, x, top, P);
+      drawSpriteOn(target, 'duckBody', DUCK_BODY, DUCK_MAP, x, top, P);
+      const legKey = pose === 'duckB' ? 'runB' : 'runA';
+      drawLegsOn(target, DUCK_LEGS[legKey], x, top, P);
+      drawGearOn(target, skin, 'front', true, x, top, P);
+      // Eye pupil (duck eye block sits at col 18, row 2)
+      if (dead) drawDeadEyeOn(target, x, top, 18, 2, P);
+      else if (blink) { target.fillStyle = P.dino; target.fillRect(x + 36, top + 4, 4, 4); }
+      else { target.fillStyle = P.pupil; target.fillRect(x + 38, top + 6, 2, 2); }
+      // Re-draw nostril after eye overlay
+      target.fillStyle = P.dinoShade; target.fillRect(x + 50, top + 6, 2, 2);
+      return;
+    }
+
+    drawGearOn(target, skin, 'back', false, x, top, P);
+    drawSpriteOn(target, 'dinoBody', DINO_BODY, DINO_MAP, x, top, P);
+    let legKey = 'idle';
+    if (pose === 'runA' || pose === 'runB') legKey = pose;
+    else if (pose === 'jump') legKey = 'jump';
+    drawLegsOn(target, DINO_LEGS[legKey], x, top, P);
+    drawGearOn(target, skin, 'front', false, x, top, P);
+
+    if (dead) {
+      drawDeadEyeOn(target, x, top, 16, 2, P);
+      // Re-apply nostril edge
+      target.fillStyle = P.dinoShade; target.fillRect(x + 44, top + 6, 2, 2);
+    } else if (blink) {
+      target.fillStyle = P.dino;
+      target.fillRect(x + 32, top + 4, 4, 4);
+    } else {
+      target.fillStyle = P.pupil;
+      target.fillRect(x + 34, top + 6, 2, 2);
+    }
+  }
+
+  function drawScarfOn(target, P, ax, ay, droop, flutter, time) {
     // Knot at the back of the neck
-    ctx.fillStyle = P.scarfShade;
-    ctx.fillRect(ax, ay, 6, 5);
-    ctx.fillStyle = P.scarf;
-    ctx.fillRect(ax, ay, 5, 4);
-    ctx.fillStyle = P.scarfHi;
-    ctx.fillRect(ax, ay, 4, 1);
+    target.fillStyle = P.scarfShade;
+    target.fillRect(ax, ay, 6, 5);
+    target.fillStyle = P.scarf;
+    target.fillRect(ax, ay, 5, 4);
+    target.fillStyle = P.scarfHi;
+    target.fillRect(ax, ay, 4, 1);
     // Two fluttering tails streaming behind
-    const t = animT * (8.5 + flutter * 4.5);
+    const t = time * (8.5 + flutter * 4.5);
     for (let tail = 0; tail < 2; tail++) {
       const len = tail === 0 ? 5 : 3;
       for (let i = 0; i < len; i++) {
         const wave = Math.sin(t - i * 1.15 + tail * 1.7) * (0.8 + flutter * 1.6) * (0.35 + i * 0.22);
         const sx = ax - 3 - i * 4 - tail * 1;
         const sy = ay + 0.5 + tail * 3 + i * (0.35 + droop) + wave;
-        ctx.fillStyle = i === 0 ? P.scarf : (i % 2 === 0 ? P.scarf : P.scarfShade);
-        ctx.fillRect(Math.round(sx), Math.round(sy), 4, i + tail > 4 ? 2 : 3);
+        target.fillStyle = i === 0 ? P.scarf : (i % 2 === 0 ? P.scarf : P.scarfShade);
+        target.fillRect(Math.round(sx), Math.round(sy), 4, i + tail > 4 ? 2 : 3);
         if (i === 0) {
-          ctx.fillStyle = P.scarfHi;
-          ctx.fillRect(Math.round(sx), Math.round(sy), 3, 1);
+          target.fillStyle = P.scarfHi;
+          target.fillRect(Math.round(sx), Math.round(sy), 3, 1);
         }
       }
     }
+  }
+
+  function drawScarf(P, ax, ay, droop, flutter) {
+    drawScarfOn(ctx, P, ax, ay, droop, flutter, animT);
   }
 
   function drawDino(P) {
@@ -1025,54 +1419,39 @@
     const alt = Math.round(dino.alt);
     const pose = dinoPose();
     const ducking = pose === 'duckA' || pose === 'duckB';
-
-    if (ducking) {
-      const top = groundY - alt - 28;
-      drawParsed(parseSprite('duckBody', DUCK_BODY, DUCK_MAP), x, top, P, DUCK_MAP);
-      const legKey = pose === 'duckA' ? 'runA' : 'runB';
-      drawCellRects(DUCK_LEGS[legKey], x, top, P);
-      // Eye pupil (duck eye block sits at col 18, row 2)
-      if (dino.dead) drawDeadEye(x, top, 18, 2, P);
-      else if (dino.blinking > 0) { ctx.fillStyle = P.dino; ctx.fillRect(x + 36, top + 4, 4, 4); }
-      else { ctx.fillStyle = P.pupil; ctx.fillRect(x + 38, top + 6, 2, 2); }
-      // Re-draw nostril after blink overlay
-      ctx.fillStyle = P.dinoShade; ctx.fillRect(x + 50, top + 6, 2, 2);
-      drawScarf(P, x + 23, top + 5, dino.dead ? 0.55 : 0.32, dino.grounded ? 0.25 : 0.85);
-      return;
-    }
-
-    const top = groundY - alt - 48;
-    drawParsed(parseSprite('dinoBody', DINO_BODY, DINO_MAP), x, top, P, DINO_MAP);
-    let legKey = 'idle';
-    if (pose === 'runA' || pose === 'runB') legKey = pose;
-    else if (pose === 'jump') legKey = 'jump';
-    drawCellRects(DINO_LEGS[legKey], x, top, P);
-
-    if (dino.dead) {
-      drawDeadEye(x, top, 16, 2, P);
-      // Re-apply nostril edge
-      ctx.fillStyle = P.dinoShade; ctx.fillRect(x + 44, top + 6, 2, 2);
-    } else if (dino.blinking > 0) {
-      ctx.fillStyle = P.dino;
-      ctx.fillRect(x + 32, top + 4, 4, 4);
-    } else {
-      ctx.fillStyle = P.pupil;
-      ctx.fillRect(x + 34, top + 6, 2, 2);
-    }
-    drawScarf(P, x + 18, top + 12, dino.dead ? 0.7 : (dino.grounded ? 0.16 : 0.42), dino.grounded && state === 'playing' ? 0.9 : 0.3);
+    const top = groundY - alt - (ducking ? 28 : 48);
+    drawCharacterOn(ctx, currentSkin(), x, top, P, { duck: ducking, pose, dead: dino.dead, blink: dino.blinking > 0 });
+    drawScarf(
+      P,
+      x + (ducking ? 23 : 18),
+      top + (ducking ? 5 : 12),
+      ducking ? (dino.dead ? 0.55 : 0.32) : (dino.dead ? 0.7 : (dino.grounded ? 0.16 : 0.42)),
+      ducking ? (dino.grounded ? 0.25 : 0.85) : (dino.grounded && state === 'playing' ? 0.9 : 0.3)
+    );
   }
 
-  function drawDeadEye(x, top, colCell, rowCell, P) {
-    // A classic X eye in a 4×4 pixel block at the sprite's eye position
-    const ex = x + colCell * CELL, ey = top + rowCell * CELL;
-    ctx.fillStyle = P.eye;
-    ctx.fillRect(ex, ey, 4, 4);
-    ctx.fillStyle = P.pupil;
-    ctx.fillRect(ex, ey, 1, 1);
-    ctx.fillRect(ex + 3, ey, 1, 1);
-    ctx.fillRect(ex + 1, ey + 1, 2, 2);
-    ctx.fillRect(ex, ey + 3, 1, 1);
-    ctx.fillRect(ex + 3, ey + 3, 1, 1);
+  // Dino den portrait canvas (64×56 logical px, same 2px cell grid as the game)
+  const PREVIEW_W = 64, PREVIEW_H = 60, PREVIEW_X = 6, PREVIEW_Y = 8;
+  const SILHOUETTE_PALETTE = {
+    dino: '#2b2142', dinoHi: '#3b2e59', dinoShade: '#211936', eye: '#2b2142', pupil: '#211936',
+    scarf: '#3a2c57', scarfHi: '#4a3a6c', scarfShade: '#2a2044',
+    gear: '#3a2c57', gearHi: '#4a3a6c', gearShade: '#2a2044', accent: '#4a3a6c', accentHi: '#5a4a7e',
+  };
+  function drawDenPreview(skin, canvas, unlocked) {
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    c.clearRect(0, 0, PREVIEW_W, PREVIEW_H);
+    c.imageSmoothingEnabled = false;
+    // Two-tone desert floor under the feet so the portrait reads as a scene.
+    c.fillStyle = unlocked ? '#efad5c' : '#a99ab6';
+    c.fillRect(0, 52, PREVIEW_W, 8);
+    c.fillStyle = unlocked ? '#ffd183' : '#c8bcd2';
+    c.fillRect(0, 52, PREVIEW_W, 2);
+    c.fillStyle = unlocked ? '#d98f4c' : '#8d7e9e';
+    c.fillRect(0, 58, PREVIEW_W, 2);
+    const P = unlocked ? skin.day : SILHOUETTE_PALETTE;
+    drawCharacterOn(c, skin, PREVIEW_X, PREVIEW_Y, P, { pose: 'idle' });
+    drawScarfOn(c, P, PREVIEW_X + 18, PREVIEW_Y + 12, 0.28, 0.5, 0);
   }
 
   function dinoPose() {
@@ -1100,11 +1479,16 @@
    *  The ranger chasing the dino with a net (decorative, never a hazard)
    * ------------------------------------------------------------------ */
   function hunterDrawX() {
-    let x = Math.max(2, runnerX - 58);
+    // Keep a generous gap between the ranger and the dino. On very narrow
+    // stages the ranger tucks against the left edge and the dino sits at
+    // baseRunnerX (>= 62), still leaving clear air between the two sprites.
+    let x = Math.max(2, runnerX - HUNTER_GAP);
     if (state === 'over') {
-      // Skid up behind the fallen dino to gloat.
+      // Skid up behind the fallen dino to gloat, but keep a clear air gap on
+      // every stage size (narrow phones barely move; desktop closes in a bit).
       const e = smooth(clamp(stateT / 0.3, 0, 1));
-      x = Math.min(x + 14 * e, runnerX - 30);
+      const gloatGap = Math.max(72, HUNTER_GAP - 24);
+      x = Math.min(x + 24 * e, runnerX - gloatGap);
     }
     return Math.round(x);
   }
@@ -1118,9 +1502,10 @@
 
   function hunterNetAngle(pose) {
     // On narrow stages the ranger sits closer to the dino, so tilt the net
-    // higher and drape it over the dino's back instead of hiding behind it.
+    // higher so the hoop still reaches toward the dino instead of hiding
+    // behind the ranger's body.
     const gap = runnerX - hunterDrawX();
-    const tight = clamp((58 - gap) / 20, 0, 1);
+    const tight = clamp((HUNTER_GAP - gap) / 24, 0, 1);
     if (state === 'over') {
       if (stateT < 0.2) return -30 - tight * 16 + Math.sin(stateT * 24) * 4;
       const t = stateT - 0.2;
@@ -1668,6 +2053,7 @@
     runDistance += dx;
     sceneScroll += dx;
     updateNight();
+    checkDistanceUnlocks();
 
     jumpBuffer = Math.max(0, jumpBuffer - dt);
     updateDino(dt);
@@ -1741,10 +2127,16 @@
     updateParticles(dt);
     shake = Math.max(0, shake - dt * 24);
     flash = Math.max(0, flash - dt * 2.4);
+    if (unlockToastT > 0) {
+      unlockToastT -= dt;
+      if (unlockToastT <= 0) hideUnlockToast();
+    }
   }
 
   function triggerCrash() {
     if (state !== 'playing') return;
+    hideUnlockToast();
+    flushProgress();
     const finalScore = getScore();
     newBest = finalScore > best;
     if (newBest) {
@@ -1873,7 +2265,7 @@
   }
 
   function syncHeader() {
-    const canPause = state === 'playing' || state === 'paused';
+    const canPause = (state === 'playing' || state === 'paused') && !denOpen;
     const paused = state === 'paused';
     el.pauseBtn.disabled = !canPause;
     el.pauseBtn.querySelector('.ico-pause').classList.toggle('is-on', !paused);
@@ -1882,7 +2274,7 @@
     el.pauseBtn.title = paused ? 'Resume (P)' : 'Pause (P)';
 
     el.app.dataset.state = state;
-    const dockOn = state === 'menu' || state === 'playing';
+    const dockOn = (state === 'menu' || state === 'playing') && !denOpen;
     el.jumpBtn.disabled = !dockOn;
     el.duckBtn.disabled = !dockOn;
     if (!dockOn) {
@@ -1909,8 +2301,228 @@
     }
   }
 
+  /* ---- Dino den, unlocks & persistence of the chosen runner ---- */
+  function fmtMeters(m) {
+    return Math.floor(m).toLocaleString('en-US');
+  }
+
+  function updateStartMeta() {
+    const skin = currentSkin();
+    el.customizeSwatch.style.background = skin.day.dino;
+    el.customizeSwatch.style.boxShadow = 'inset 0 5px 0 ' + skin.day.dinoHi + ', inset 0 -5px 0 ' + skin.day.scarf;
+    el.customizeCount.textContent = unlockedCount() + '/' + SKINS.length;
+    el.customizeBtn.title = 'Dino den — ' + skin.name + ' equipped. New dinos unlock every 10,000 m.';
+    const next = nextSkinUnlock();
+    el.startMeta.textContent = next
+      ? 'Next: ' + next.name + ' at ' + fmtMeters(next.unlock) + ' m'
+      : 'All ' + SKINS.length + ' dinos unlocked!';
+  }
+
+  function buildDen() {
+    const lockSvg = '<svg viewBox="0 0 14 16" width="18" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 7V4h1V2h4v2h1v3h2v7H2V7zm2 0h2V4H6z"/></svg>';
+    el.denGrid.innerHTML = '';
+    denItems.clear();
+    for (let i = 0; i < SKINS.length; i++) {
+      const skin = SKINS[i];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'den-item';
+      btn.dataset.skin = skin.id;
+      btn.innerHTML =
+        '<span class="den-preview">' +
+          '<canvas class="den-canvas" width="' + PREVIEW_W + '" height="' + PREVIEW_H + '" aria-hidden="true"></canvas>' +
+          '<span class="den-lock">' + lockSvg + '</span>' +
+          '<span class="den-new" aria-hidden="true">New</span>' +
+        '</span>' +
+        '<span class="den-meta">' +
+          '<span class="den-name-row">' +
+            '<strong class="den-name">' + skin.name + '</strong>' +
+            '<span class="den-swatches" aria-hidden="true">' +
+              '<i style="background:' + skin.day.dino + '"></i>' +
+              '<i style="background:' + skin.day.scarf + '"></i>' +
+              '<i style="background:' + skin.day.gear + '"></i>' +
+            '</span>' +
+          '</span>' +
+          '<span class="den-status"></span>' +
+        '</span>' +
+        '<span class="den-check" aria-hidden="true">✓</span>';
+      btn.addEventListener('click', () => onDenPick(skin.id));
+      el.denGrid.appendChild(btn);
+      denItems.set(skin.id, {
+        btn,
+        canvas: btn.querySelector('.den-canvas'),
+        status: btn.querySelector('.den-status'),
+        previewKey: '',
+      });
+    }
+  }
+
+  function syncDen() {
+    const next = nextSkinUnlock();
+    el.denBest.textContent = fmtMeters(bestDistance) + ' m';
+    let pct = 1;
+    if (next) {
+      let prev = 0;
+      for (let i = 0; i < SKINS.length; i++) if (SKINS[i].unlock < next.unlock) prev = SKINS[i].unlock;
+      pct = clamp((bestDistance - prev) / Math.max(1, next.unlock - prev), 0, 1);
+      el.denNext.textContent = 'Next: ' + next.name + ' at ' + fmtMeters(next.unlock) + ' m';
+    } else {
+      el.denNext.textContent = 'All ' + SKINS.length + ' dinos unlocked!';
+    }
+    el.denBarFill.style.width = (pct * 100).toFixed(1) + '%';
+    el.denBar.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+    el.denBar.setAttribute('aria-valuetext', next
+      ? fmtMeters(bestDistance) + ' of ' + fmtMeters(next.unlock) + ' m to ' + next.name
+      : 'All dinos unlocked');
+
+    for (let i = 0; i < SKINS.length; i++) {
+      const skin = SKINS[i];
+      const entry = denItems.get(skin.id);
+      if (!entry) continue;
+      const unlocked = isSkinUnlocked(skin.id);
+      const selected = unlocked && skin.id === currentSkinId;
+      const isNew = unlocked && newUnlocksThisRun.indexOf(skin) !== -1;
+      entry.btn.classList.toggle('is-selected', selected);
+      entry.btn.classList.toggle('is-locked', !unlocked);
+      entry.btn.classList.toggle('is-new', isNew);
+      entry.btn.classList.remove('is-denied');
+      entry.btn.setAttribute('aria-pressed', String(selected));
+      entry.btn.setAttribute('aria-disabled', String(!unlocked));
+      entry.btn.setAttribute('aria-label', unlocked
+        ? skin.name + (selected ? ', equipped' : ', equip')
+        : skin.name + ', locked until ' + fmtMeters(skin.unlock) + ' m');
+      entry.btn.title = unlocked
+        ? (selected ? skin.name + ' is equipped' : 'Equip ' + skin.name)
+        : 'Reach ' + fmtMeters(skin.unlock) + ' m in a run to unlock ' + skin.name;
+      entry.status.textContent = selected ? 'Equipped' : unlocked ? 'Equip' : fmtMeters(skin.unlock) + ' m';
+      const previewKey = unlocked ? 'u' : 'l';
+      if (entry.previewKey !== previewKey) {
+        drawDenPreview(skin, entry.canvas, unlocked);
+        entry.previewKey = previewKey;
+      }
+    }
+    updateStartMeta();
+  }
+
+  function onDenPick(id) {
+    const skin = getSkin(id);
+    if (skin.id !== id) return;
+    if (!isSkinUnlocked(id)) {
+      const entry = denItems.get(id);
+      if (entry) {
+        entry.btn.classList.remove('is-denied');
+        void entry.btn.offsetWidth;
+        entry.btn.classList.add('is-denied');
+      }
+      el.denNext.textContent = skin.name + ' unlocks at ' + fmtMeters(skin.unlock) + ' m';
+      sfx.deny();
+      return;
+    }
+    if (currentSkinId === id) return;
+    currentSkinId = id;
+    persistSkin();
+    sfx.select();
+    syncDen();
+  }
+
+  function trapDenFocus(e) {
+    const nodes = Array.from(el.denScreen.querySelectorAll('button:not([disabled])')).filter((n) => n.offsetParent !== null);
+    if (!nodes.length) return;
+    const first = nodes[0], last = nodes[nodes.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !el.denScreen.contains(active))) {
+      e.preventDefault();
+      try { last.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    } else if (!e.shiftKey && (active === last || !el.denScreen.contains(active))) {
+      e.preventDefault();
+      try { first.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    }
+  }
+
+  function showDen(trigger) {
+    if (state === 'playing' || state === 'paused') return;
+    denReturnFocus = trigger || document.activeElement;
+    denOpen = true;
+    el.app.dataset.den = '1';
+    el.denScreen.classList.remove('hidden');
+    el.denScreen.setAttribute('aria-hidden', 'false');
+    syncDen();
+    syncHeader();
+    const entry = denItems.get(currentSkinId);
+    const target = (entry && entry.btn) || el.denCloseBtn;
+    try { target.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+  }
+
+  function hideDen(restoreFocus = true) {
+    if (!denOpen) return;
+    denOpen = false;
+    el.denScreen.classList.add('hidden');
+    el.denScreen.setAttribute('aria-hidden', 'true');
+    delete el.app.dataset.den;
+    syncHeader();
+    const target = denReturnFocus;
+    denReturnFocus = null;
+    if (restoreFocus && target && document.contains(target)) {
+      try { target.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    }
+  }
+
+  function showUnlockToast(list) {
+    const names = list.map((s) => s.name);
+    el.unlockToastName.textContent = names.length > 2
+      ? names[0] + ' + ' + (names.length - 1) + ' more'
+      : names.join(' + ');
+    el.unlockToast.classList.remove('is-on');
+    void el.unlockToast.offsetWidth;
+    el.unlockToast.classList.add('is-on');
+    el.unlockToast.setAttribute('aria-hidden', 'false');
+    unlockToastT = 3.6;
+    sfx.unlock();
+  }
+
+  function hideUnlockToast() {
+    unlockToastT = 0;
+    el.unlockToast.classList.remove('is-on');
+    el.unlockToast.setAttribute('aria-hidden', 'true');
+  }
+
+  // Called every simulation step: a new best distance may cross a 10,000 m tier.
+  function checkDistanceUnlocks() {
+    const dist = distanceMeters();
+    if (dist <= bestDistance) return;
+    const before = unlockedCount(bestDistance);
+    bestDistance = dist;
+    const newly = [];
+    for (let i = before; i < SKINS.length; i++) {
+      if (SKINS[i].unlock <= dist) {
+        newly.push(SKINS[i]);
+        newUnlocksThisRun.push(SKINS[i]);
+      } else break;
+    }
+    if (newly.length) {
+      showUnlockToast(newly);
+      updateStartMeta();
+    }
+    // Tiers persist immediately; ordinary best-distance progress is saved in
+    // coarse steps, on crash / menu, and whenever the page is hidden.
+    if (newly.length || dist - lastPersistedDistance >= 100) {
+      lastPersistedDistance = dist;
+      persistProgress();
+    }
+  }
+
+  function flushProgress() {
+    if (bestDistance > lastPersistedDistance) {
+      lastPersistedDistance = bestDistance;
+      persistProgress();
+    }
+  }
+
   function startGame() {
     // Reset run
+    hideDen(false);
+    hideUnlockToast();
+    newUnlocksThisRun = [];
     state = 'playing';
     stateT = 0;
     runTime = 0;
@@ -1967,6 +2579,15 @@
     el.finalEggs.textContent = String(eggCount);
     el.finalDistance.textContent = Math.floor(runDistance * 0.5).toLocaleString('en-US') + ' m';
     el.newBestFlag.classList.toggle('hidden', !newBest);
+    if (newUnlocksThisRun.length) {
+      const names = newUnlocksThisRun.map((s) => s.name);
+      el.overUnlockName.textContent = names.length > 2
+        ? names[0] + ' + ' + (names.length - 1) + ' more'
+        : names.join(' + ');
+      el.overUnlockBtn.classList.remove('hidden');
+    } else {
+      el.overUnlockBtn.classList.add('hidden');
+    }
     el.overScreen.classList.remove('hidden');
     el.overScreen.setAttribute('aria-hidden', 'false');
     syncHeader();
@@ -1974,6 +2595,11 @@
   }
 
   function goMenu() {
+    hideDen(false);
+    hideUnlockToast();
+    flushProgress();
+    newUnlocksThisRun = [];
+    updateStartMeta();
     state = 'menu';
     stateT = 0;
     overShown = false;
@@ -2060,6 +2686,7 @@
   }
 
   function pressJump() {
+    if (denOpen) return;
     if (state === 'menu') { startGame(); return; }
     if (state === 'over') { if (stateT > 0.55) startGame(); return; }
     if (state !== 'playing') return;
@@ -2102,7 +2729,7 @@
 
   function render() {
     const qNight = Math.round(night * 40) / 40;
-    const P = mixPalette(qNight);
+    const P = skinPalette(mixPalette(qNight), qNight);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = false;
@@ -2219,6 +2846,17 @@
     bindClick(el.restartPauseBtn, startGame);
     bindClick(el.againBtn, () => { if (state === 'over') startGame(); });
     bindClick(el.menuBtn, goMenu);
+    bindClick(el.customizeBtn, () => showDen(el.customizeBtn));
+    bindClick(el.overDenBtn, () => showDen(el.overDenBtn));
+    bindClick(el.overUnlockBtn, () => showDen(el.overUnlockBtn));
+    bindClick(el.denCloseBtn, () => hideDen());
+    el.denScreen.addEventListener('pointerdown', (e) => {
+      if (e.target === el.denScreen) {
+        e.preventDefault();
+        e.stopPropagation();
+        hideDen();
+      }
+    });
     bindClick(el.soundBtn, toggleSound);
     bindClick(el.pauseBtn, () => {
       if (state === 'playing') pauseGame();
@@ -2257,6 +2895,7 @@
     stage.addEventListener('contextmenu', (e) => e.preventDefault());
     stage.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (denOpen) return;
       if (isInteractiveTarget(e.target)) return;
 
       if (state === 'menu') { startGame(); return; }
@@ -2305,6 +2944,16 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const code = e.code;
       const interactive = isInteractiveTarget(e.target);
+
+      // While the Dino den is open it behaves as a modal: Esc closes it, Tab
+      // stays inside it and game shortcuts do not reach the run underneath.
+      if (denOpen) {
+        if (code === 'Escape') { e.preventDefault(); hideDen(); return; }
+        if (code === 'Tab') { trapDenFocus(e); return; }
+        if (code === 'KeyM' && !e.repeat) { e.preventDefault(); toggleSound(); return; }
+        if (!interactive) e.preventDefault();
+        return;
+      }
 
       if (code === 'Space' || code === 'Enter') {
         if (interactive) return; // let native button activation handle it
@@ -2372,9 +3021,14 @@
     window.addEventListener('blur', () => {
       if (state === 'playing') pauseGame();
     });
+    window.addEventListener('pagehide', flushProgress);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && state === 'playing') pauseGame();
-      else if (!document.hidden) lastTime = performance.now();
+      if (document.hidden) {
+        flushProgress();
+        if (state === 'playing') pauseGame();
+      } else {
+        lastTime = performance.now();
+      }
     });
   }
 
@@ -2401,6 +3055,8 @@
     el.best.textContent = pad5(best);
     syncSoundUI();
     resize();
+    buildDen();
+    updateStartMeta();
     bindEvents();
     syncHeader();
     updateHud(true);
@@ -2422,8 +3078,11 @@
       const api = {
         get snapshot() {
           return {
-            state, stateT, W, H, groundY, runnerX, runDistance, runTime, speed, score: getScore(), best, newBest,
+            state, stateT, W, H, groundY, runnerX, runDistance, distance: distanceMeters(), runTime, speed, score: getScore(), best, newBest,
+            bestDistance, skin: currentSkinId, denOpen, toastOn: unlockToastT > 0, distanceToHunter: runnerX - hunterDrawX(),
             night, eggCount, bonusScore, nightLabel: el.mode.textContent, overShown, obstacleCount,
+            skins: SKINS.map((s) => ({ id: s.id, name: s.name, unlock: s.unlock, unlocked: isSkinUnlocked(s.id), selected: s.id === currentSkinId })),
+            newlyUnlocked: newUnlocksThisRun.map((s) => s.id),
             dino: { alt: dino.alt, vy: dino.vy, grounded: dino.grounded, ducking: dino.ducking, dead: dino.dead },
             hunter: { x: hunterDrawX(), alt: hunter.alt, vy: hunter.vy, grounded: hunter.grounded, pose: hunterPose(), netAngle: hunterNetAngle(hunterPose()) },
             input: { ...input },
@@ -2431,6 +3090,24 @@
             eggs: eggs.map((e) => ({ x: e.x, y: e.y })),
           };
         },
+        setBestDistance(m) {
+          bestDistance = Math.max(0, Math.floor(Number(m) || 0));
+          lastPersistedDistance = bestDistance;
+          persistProgress();
+          if (!isSkinUnlocked(currentSkinId)) { currentSkinId = 'classic'; persistSkin(); }
+          updateStartMeta();
+          syncDen();
+          return bestDistance;
+        },
+        selectSkin(id) {
+          const skin = getSkin(id);
+          if (skin.id !== id || !isSkinUnlocked(id)) return false;
+          if (currentSkinId !== id) { currentSkinId = id; persistSkin(); sfx.select(); }
+          syncDen();
+          return true;
+        },
+        openDen() { showDen(el.customizeBtn); },
+        closeDen() { hideDen(); },
         setTimer(sec) { spawnTimer = sec; },
         clear() { obstacles = []; eggs = []; },
         skip(seconds) {

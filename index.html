@@ -75,6 +75,12 @@
           </div>
         </div>
 
+        <!-- Dino unlock toast (in-run, non-interactive) -->
+        <div id="unlockToast" class="unlock-toast" role="status" aria-live="polite" aria-hidden="true">
+          <span class="unlock-toast-kicker">New dino unlocked</span>
+          <strong id="unlockToastName">Raptor</strong>
+        </div>
+
         <!-- Start screen -->
         <div id="startScreen" class="overlay start-screen">
           <div class="start-content">
@@ -90,7 +96,13 @@
                 <span>Start run</span>
                 <kbd>Space</kbd>
               </button>
+              <button id="customizeBtn" class="btn btn-start-alt" type="button" aria-haspopup="dialog" aria-controls="denScreen" title="Pick your dino — new dinos unlock every 10,000 m">
+                <span class="btn-swatch" id="customizeSwatch" aria-hidden="true"></span>
+                <span>Dino den</span>
+                <span class="btn-count" id="customizeCount">1/8</span>
+              </button>
             </div>
+            <p class="start-meta" id="startMeta">Next dino unlocks at 10,000 m</p>
             <ul class="start-controls" aria-label="Controls">
               <li><kbd class="kbd-arrow">↑</kbd><span>Jump</span></li>
               <li><kbd class="kbd-arrow">↓</kbd><span>Duck</span></li>
@@ -141,15 +153,51 @@
                 <dd id="finalDistance">0 m</dd>
               </div>
             </dl>
+            <button id="overUnlockBtn" class="over-unlock hidden" type="button">
+              <span class="over-unlock-copy">
+                <span class="over-unlock-kicker">New dino unlocked</span>
+                <strong id="overUnlockName">Raptor</strong>
+              </span>
+              <span class="over-unlock-go" aria-hidden="true">Equip →</span>
+            </button>
             <div class="card-actions">
               <button id="againBtn" class="btn btn-primary" type="button">
                 <span class="btn-play" aria-hidden="true">▶</span>
                 <span>Run again</span>
                 <kbd>Space</kbd>
               </button>
+              <button id="overDenBtn" class="btn btn-ghost" type="button">Dino den</button>
               <button id="menuBtn" class="btn btn-ghost" type="button">Menu</button>
             </div>
             <p class="card-foot"><kbd>R</kbd> quick restart <span>·</span> <kbd>M</kbd> sound</p>
+          </div>
+        </div>
+
+        <!-- Dino den: choose an unlocked runner -->
+        <div id="denScreen" class="overlay modal-overlay den-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="denTitle" aria-hidden="true">
+          <div class="card den-card">
+            <div class="den-head">
+              <div class="den-head-copy">
+                <span class="card-kicker">Dino den</span>
+                <h2 id="denTitle" class="den-title">Pick your runner</h2>
+                <p class="den-sub">New dinos unlock every 10,000 m. Pick one and go.</p>
+              </div>
+              <button id="denCloseBtn" class="den-close" type="button" aria-label="Close dino den">
+                <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+                  <path fill="currentColor" d="M3 3h3v3h4V3h3v3h-3v4h3v3h-3v-3H6v3H3v-3h3V6H3z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="den-progress">
+              <div class="den-progress-row">
+                <span>Best run <strong id="denBest">0 m</strong></span>
+                <span id="denNext">Next: Raptor at 10,000 m</span>
+              </div>
+              <div class="den-bar" id="denBar" role="progressbar" aria-label="Progress to next dino" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <i id="denBarFill"></i>
+              </div>
+            </div>
+            <div id="denGrid" class="den-grid" role="group" aria-label="Dino roster"></div>
           </div>
         </div>
       </section>
