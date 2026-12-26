@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0b1517" />
+  <title>PRIMALWORKS — Isla Nublar Emergency Response</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1a1b'/%3E%3Cpath d='M32 8l20 11v21L32 56 12 40V19z' fill='none' stroke='%23ffb02e' stroke-width='5'/%3E%3Cpath d='M22 30h20M32 20v24' stroke='%23f4f0dd' stroke-width='5'/%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-Bku9F_Ui.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BJC4cnPk.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="PRIMALWORKS 3D game view"></canvas>
+    <div id="storm-tint"></div>
+    <div id="flash"></div>
+    <div id="damage"></div>
+
+    <!-- ============================== LANDING ============================== -->
+    <section id="landing" class="screen">
+      <header class="landing-top">
+        <div class="brandline"><span class="hex">⬡</span> PRIMALWORKS <i>/</i> ISLA NUBLAR</div>
+        <button class="icon-btn sound-btn" id="btnSoundTitle" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9c1.2 1 1.2 5 0 6M18.5 6.5c3 2.5 3 8.5 0 11"/></svg>
+        </button>
+      </header>
+      <div class="landing-main">
+        <div class="eyebrow"><span class="pulse-dot"></span> EMERGENCY VEHICLE DIVISION <span class="sep">/</span> LIVE FEED 01</div>
+        <h1 class="logo"><span>PRIMAL</span><span class="amber">WORKS</span></h1>
+        <div class="hazard-rule"><i></i></div>
+        <p class="tagline">BUILD THE RIG. BRAVE THE STORM. KEEP THEM CONTAINED.</p>
+        <p class="lede">A modular response truck. A living dinosaur sanctuary. One very bad night on Isla Nublar. Engineer your vehicle in the bay, then drive into the storm to patch electrified fences, restart the grid and winch escaped apex predators back where they belong.</p>
+        <div class="landing-actions">
+          <button class="btn primary big" id="btnStart"><span>START SHIFT</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <button class="btn ghost big" id="btnGuide">FIELD GUIDE</button>
+        </div>
+        <div class="feature-chips">
+          <span><b>12</b> MODULAR BLOCKS</span>
+          <span><b>03</b> LIVE PADDOCKS</span>
+          <span><b>07</b> DINOSAURS</span>
+          <span><b>01</b> STORM FRONT</span>
+        </div>
+      </div>
+      <div class="landing-feed">
+        <div class="feed-dot"></div>
+        <div><span class="feed-k">LIVE CAM 03 · T-REX KINGDOM</span><span class="feed-v">18:42 <i>·</i> STORM FRONT 6 KM OUT</span></div>
+      </div>
+      <footer class="landing-foot">
+        <span>ISLA NUBLAR · SECTOR 04</span>
+        <span class="mid">WASD + MOUSE <i>/</i> TOUCH READY</span>
+        <span>RANGER NET <b>ONLINE</b></span>
+      </footer>
+    </section>
+
+    <!-- ============================== GARAGE ============================== -->
+    <section id="garage" class="screen hidden">
+      <div class="garage-panel">
+        <header class="garage-head">
+          <div>
+            <div class="kicker">RANGER VEHICLE BAY <i>·</i> B-01</div>
+            <h2>BUILD YOUR <span>RESPONSE RIG</span></h2>
+          </div>
+          <div class="funds" id="fundsBox"><span>AVAILABLE FUNDS</span><strong id="funds">$249</strong></div>
+        </header>
+        <p class="garage-sub">Pick a module, then click a bay cell to install it. Click the same module again to remove. <b>All modules must stay linked to the driver seat.</b></p>
+        <div class="build-layout">
+          <div class="grid-col">
+            <div class="grid-topline"><span>▲ FRONT OF RIG</span><span>BAY BLUEPRINT 7 × 9</span></div>
+            <div id="buildGrid" class="build-grid"></div>
+            <div class="grid-legend">
+              <span><i class="dot ok"></i> LINKED</span>
+              <span><i class="dot bad"></i> UNLINKED</span>
+              <span class="legend-rig">FRAME <b id="frameCount">17</b> / 63</span>
+            </div>
+          </div>
+          <div class="build-side">
+            <div class="side-title">MODULES <span id="moduleHint">select &amp; place</span></div>
+            <div id="palette" class="palette"></div>
+            <div class="side-title">LIVE SPEC <span id="specCost">$1,651 build</span></div>
+            <div id="specGrid" class="spec-grid"></div>
+            <div id="checkList" class="check-list"></div>
+          </div>
+        </div>
+        <footer class="garage-foot">
+          <button class="btn ghost small" id="btnBackTitle">TITLE</button>
+          <button class="btn ghost small" id="btnClear">STRIP BAY</button>
+          <button class="btn ghost small" id="btnPreset">PRESET RIG</button>
+          <div class="foot-spacer"></div>
+          <div class="deploy-wrap">
+            <span class="deploy-note" id="deployNote">READY FOR DEPLOYMENT</span>
+            <button class="btn primary" id="btnDeploy"><span>DEPLOY TO ISLAND</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+        </footer>
+      </div>
+      <div class="garage-side">
+        <div class="preview-chip"><span class="dot-live"></span> LIVE 3D PREVIEW <kbd>DRAG</kbd> TO ORBIT</div>
+        <div class="preview-caption">
+          <span id="rigCode">RW-04</span>
+          <div><strong>RANGER RESPONSE UNIT</strong><small id="rigSummary">MODULAR 6×6 EXPEDITION CHASSIS</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== HUD ============================== -->
+    <div id="hud" class="hidden">
+      <div class="hud-tl panel">
+        <div class="hud-shift"><span>SHIFT <b id="hudShift">01</b></span><i></i><span id="hudPhase">STORM WATCH</span></div>
+        <div class="hud-clock-row">
+          <div class="hud-clock" id="hudClock">03:30</div>
+          <div class="integrity">
+            <div class="integrity-top"><span>PARK INTEGRITY</span><b id="hudIntegrity">100%</b></div>
+            <div class="bar"><i id="integrityBar"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-alert panel" id="hudAlert">
+        <div class="alert-icon" id="alertIcon"></div>
+        <div class="alert-body">
+          <div class="alert-top"><strong id="alertTitle">ALL CLEAR</strong><span id="alertCount" class="alert-count"></span></div>
+          <p id="alertSub">Patrol Isla Nublar</p>
+        </div>
+        <div class="alert-dist" id="alertDist">—</div>
+      </div>
+
+      <div class="hud-tr">
+        <div class="minimap-wrap panel">
+          <canvas id="minimap" width="480" height="420"></canvas>
+          <span class="mini-n">N</span>
+          <div class="mini-legend"><i class="m-you"></i>YOU <i class="m-inc"></i>ALERT <i class="m-dino"></i>LOOSE</div>
+        </div>
+        <button class="icon-btn" id="btnPause" aria-label="Pause menu">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+      </div>
+
+      <div class="hud-telemetry panel">
+        <div class="speedo">
+          <div><strong id="tSpeed">0</strong><span>KM/H</span></div>
+          <small id="tSurface">ON ROAD</small>
+        </div>
+        <div class="tele-bars">
+          <div class="tbar" id="rowFuel"><span class="tl">FUEL</span><div class="tb"><i id="barFuel"></i></div><b id="valFuel">110L</b></div>
+          <div class="tbar" id="rowBattery"><span class="tl">BATTERY</span><div class="tb"><i id="barBattery"></i></div><b id="valBattery">110</b></div>
+          <div class="tbar" id="rowTemp"><span class="tl">ENGINE</span><div class="tb"><i id="barTemp"></i></div><b id="valTemp">48°</b></div>
+          <div class="tbar" id="rowHull"><span class="tl">HULL</span><div class="tb"><i id="barHull"></i></div><b id="valHull">404</b></div>
+        </div>
+        <div class="tele-chips">
+          <span class="chip" id="chipTurret">TURRET <b id="valDarts">4/4</b></span>
+          <span class="chip" id="chipWinch">WINCH</span>
+          <span class="chip" id="chipMed">MED BAY</span>
+          <span class="chip" id="chipLights">LIGHTS</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span>
+        <span><kbd>SPACE</kbd> TRANQ</span>
+        <span><kbd>E</kbd> HOLD ACTION</span>
+        <span><kbd>SHIFT</kbd> BRAKE</span>
+        <span><kbd>DRAG</kbd> LOOK</span>
+      </div>
+
+      <div id="actionPrompt" class="action-prompt hidden">
+        <div class="prompt-ring" id="promptRing"><span>E</span></div>
+        <div class="prompt-text"><strong id="promptTitle">HOLD TO REPAIR</strong><small id="promptSub">Hold E near the breach</small></div>
+      </div>
+
+      <div id="shotFeedback" class="shot-feedback"></div>
+
+      <div class="touch-controls" id="touchControls">
+        <div class="joystick" id="joystick">
+          <div class="joy-line h"></div><div class="joy-line v"></div>
+          <div class="joy-knob" id="joyKnob"></div>
+          <span class="joy-label">DRIVE</span>
+        </div>
+        <div class="touch-buttons">
+          <button id="touchHand" class="tbtn stop">STOP</button>
+          <button id="touchAct" class="tbtn act"><span>ACT</span></button>
+          <button id="touchTranq" class="tbtn tranq"><span>TRANQ</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== TOASTS ============================== -->
+    <div id="toasts" aria-live="polite"></div>
+
+    <!-- ============================== FIELD GUIDE ============================== -->
+    <div id="guide" class="modal hidden">
+      <div class="modal-card guide-card">
+        <button class="modal-x" data-close="guide" aria-label="Close">×</button>
+        <div class="kicker">RANGER FIELD MANUAL <i>·</i> REV 04</div>
+        <h2>HOW TO RUN THE NIGHT SHIFT</h2>
+        <div class="guide-grid">
+          <div class="guide-col">
+            <div class="guide-step"><span>01</span><div><b>ENGINEER</b><p>In the Vehicle Bay, click a module then a bay cell. Every part adds weight. All modules must connect to the seat. Required: seat, engine, fuel tank, 4+ wheels, battery, tranq turret, winch, medical bay.</p></div></div>
+            <div class="guide-step"><span>02</span><div><b>DEPLOY &amp; DRIVE</b><p>WASD / arrows to drive, Space or Shift to brake, drag to look. On phone or tablet use the left joystick and the ACT / TRANQ buttons. Roads are faster than jungle.</p></div></div>
+            <div class="guide-step"><span>03</span><div><b>WATCH THE RIG</b><p>Fuel, battery, engine temperature and hull are live. The storm turns your floodlights on and drains the battery. Coolers stop the engine overheating on long full-throttle runs.</p></div></div>
+          </div>
+          <div class="guide-col">
+            <div class="guide-step"><span>04</span><div><b>ANSWER THE CALLS</b><p><em>Fence breach:</em> stop at the amber marker and hold E to patch it fast, before the dinosaurs slip out. <em>Grid failure:</em> restart the yellow console at the power station.</p></div></div>
+            <div class="guide-step"><span>05</span><div><b>RECOVER DINOS</b><p>Loose dinosaurs drain Park Integrity. Aim with the turret and press Space / TRANQ to auto-target the nearest loose dino. Once it is asleep, park beside it and hold E to winch it home.</p></div></div>
+            <div class="guide-step"><span>06</span><div><b>SURVIVE THE SHIFT</b><p>Guests need your medical bay. Keep Park Integrity above zero until the shift clock runs out. Between shifts you keep your funds and can upgrade the rig in the bay.</p></div></div>
+          </div>
+        </div>
+        <div class="guide-foot">
+          <div class="guide-legend"><span><i class="lg amber"></i>FENCE</span><span><i class="lg yellow"></i>GRID</span><span><i class="lg cyan"></i>GUEST</span><span><i class="lg red"></i>LOOSE DINO</span><span><i class="lg green"></i>SERVICE</span></div>
+          <button class="btn primary" data-close="guide">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== PAUSE ============================== -->
+    <div id="pause" class="modal hidden">
+      <div class="modal-card pause-card">
+        <div class="kicker">SHIFT PAUSED</div>
+        <h2>RANGER ON HOLD</h2>
+        <p class="modal-p">The storm waits for no one — except right now.</p>
+        <div class="pause-actions">
+          <button class="btn primary" id="btnResume">RESUME SHIFT</button>
+          <button class="btn ghost" id="btnPauseGuide">FIELD GUIDE</button>
+          <button class="btn ghost" id="btnAbandon">ABANDON TO TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== RESULT ============================== -->
+    <div id="result" class="modal hidden">
+      <div class="modal-card result-card">
+        <div class="result-head">
+          <div>
+            <div class="kicker" id="resKicker">SHIFT 01 REPORT</div>
+            <h2 id="resTitle">STORM SURVIVED</h2>
+            <p class="modal-p" id="resSub">Dawn breaks over Isla Nublar.</p>
+          </div>
+          <div class="grade-stamp" id="resGrade"><span>A</span><small>RANGER GRADE</small></div>
+        </div>
+        <div class="result-stats" id="resStats"></div>
+        <div class="result-actions">
+          <button class="btn primary big" id="resPrimary">NEXT SHIFT</button>
+          <button class="btn ghost" id="resSecondary">VEHICLE BAY</button>
+          <button class="btn text" id="resTertiary">NEW RUN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== LOADING ============================== -->
+    <div id="loading">
+      <div class="loading-box">
+        <div class="loading-mark">⬡</div>
+        <div class="loading-name">PRIMAL<span>WORKS</span></div>
+        <div class="loading-sub">SPINNING UP THE ISLAND…</div>
+        <div class="loading-bar"><i></i></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
