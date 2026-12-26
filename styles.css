@@ -329,6 +329,56 @@ kbd.kbd-arrow {
 }
 .hud-mode.is-night .mode-dot { background: #bfe5ff; box-shadow: 0 0 0 2px rgba(191, 229, 255, .24); }
 
+/* In-run toast when a 10,000 m tier unlocks a new dino */
+.unlock-toast {
+  position: absolute;
+  z-index: 5;
+  top: 64px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 18px 10px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--lime);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -12px) scale(.9);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.unlock-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  animation: toast-pop .42s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes toast-pop {
+  0% { transform: translate(-50%, -14px) scale(.86) rotate(-2deg); }
+  60% { transform: translate(-50%, 2px) scale(1.04) rotate(1deg); }
+  100% { transform: translate(-50%, 0) scale(1) rotate(0); }
+}
+.unlock-toast-kicker {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #2c4a1e;
+}
+.unlock-toast strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
 /* ---------- Overlays ---------- */
 
 .overlay {
@@ -401,7 +451,7 @@ kbd.kbd-arrow {
   text-wrap: balance;
 }
 
-.start-cta { margin-top: 22px; display: flex; align-items: center; gap: 14px; }
+.start-cta { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 
 .btn {
   display: inline-flex;
@@ -439,6 +489,61 @@ kbd.kbd-arrow {
 .btn-ghost:hover { background: rgba(27, 18, 53, .07); border-color: var(--ink); }
 .btn-ghost:active { transform: translateY(1px); }
 
+/* Dino den trigger on the start screen */
+.btn-start-alt {
+  min-height: 50px;
+  padding: 0 12px 0 11px;
+  color: var(--cream);
+  background: rgba(24, 14, 46, .78);
+  border-color: rgba(255, 246, 227, .72);
+  box-shadow: 0 5px 0 rgba(13, 7, 30, .9);
+}
+.btn-start-alt:hover {
+  background: rgba(42, 26, 76, .94);
+  border-color: var(--cream);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 rgba(13, 7, 30, .9);
+}
+.btn-start-alt:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(13, 7, 30, .9); }
+.btn-start-alt:focus-visible { outline-color: var(--sun); }
+.btn-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  background: var(--ink);
+  border: 2px solid var(--cream);
+  border-radius: 6px;
+}
+.btn-count {
+  flex: 0 0 auto;
+  padding: 4px 6px 3px;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: .04em;
+  color: var(--ink);
+  background: var(--sun);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+.start-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 5px 9px 4px;
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: rgba(255, 246, 227, .92);
+  background: rgba(24, 14, 46, .6);
+  border: 1.5px solid rgba(255, 246, 227, .18);
+  border-radius: 7px;
+}
+.start-meta::before { content: '◆'; color: var(--lime); font-size: 7px; line-height: 1; }
+
 .start-controls {
   display: flex;
   flex-wrap: wrap;
@@ -460,13 +565,15 @@ kbd.kbd-arrow {
 .start-screen .title,
 .start-screen .lede,
 .start-screen .start-cta,
+.start-screen .start-meta,
 .start-screen .start-controls {
   animation: rise-in .55s cubic-bezier(.2, .8, .2, 1) both;
 }
 .start-screen .title { animation-delay: .05s; }
 .start-screen .lede { animation-delay: .11s; }
 .start-screen .start-cta { animation-delay: .17s; }
-.start-screen .start-controls { animation-delay: .23s; }
+.start-screen .start-meta { animation-delay: .21s; }
+.start-screen .start-controls { animation-delay: .25s; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* Modal cards */
@@ -585,7 +692,7 @@ kbd.kbd-arrow {
   white-space: nowrap;
 }
 
-.card-actions { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; }
 .card-actions .btn { min-height: 46px; font-size: 11px; padding: 0 14px; }
 .card-actions .btn-ghost { min-width: 82px; }
 .card-foot {
@@ -604,6 +711,295 @@ kbd.kbd-arrow {
 }
 .card-foot kbd { height: 19px; min-width: 20px; font-size: 8px; box-shadow: 0 2px 0 rgba(27, 18, 53, .55); }
 .card-foot span { opacity: .5; }
+
+/* Unlock callout on the game-over card */
+.over-card { width: min(480px, 100%); }
+.over-unlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 13px 10px 14px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--lime);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform .1s ease, box-shadow .1s ease, background-color .15s ease;
+}
+.over-unlock:hover { background: #c9ff82; transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink); }
+.over-unlock:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.over-unlock-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.over-unlock-kicker {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #2c4a1e;
+}
+.over-unlock strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.over-unlock-go {
+  flex: 0 0 auto;
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- Dino den ---------- */
+
+.den-overlay { z-index: 9; padding: 18px; }
+.den-card {
+  width: min(820px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 20px;
+  text-align: left;
+  overflow: hidden;
+}
+.den-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.den-head-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.den-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.den-sub { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-soft); }
+.den-close {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 11px;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform .1s ease, box-shadow .1s ease, background-color .12s ease;
+}
+.den-close:hover { background: var(--sun); transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink); }
+.den-close:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+.den-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 12px 10px;
+  background: rgba(27, 18, 53, .055);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+.den-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.den-progress-row strong { color: var(--ink); font-weight: 700; }
+#denNext { color: var(--coral-deep); }
+.den-bar {
+  height: 12px;
+  overflow: hidden;
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+.den-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--sun) 0 8px, var(--sun-hot) 8px 16px);
+  transition: width .35s ease;
+}
+
+.den-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 0;
+  margin: -3px -5px -5px -3px;
+  padding: 3px 5px 5px 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.den-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  overflow: hidden;
+  transition: transform .1s ease, box-shadow .1s ease, background-color .12s ease;
+}
+.den-item:hover { background: #fff9ec; transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+.den-item:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.den-preview {
+  position: relative;
+  display: block;
+  height: 96px;
+  flex: 0 0 auto;
+  background:
+    linear-gradient(180deg, #482465 0%, #6d2f6d 27%, #983a68 48%, #c64a62 68%, #e96552 86%, #fb8c52 100%);
+  border-bottom: 2.5px solid var(--ink);
+  overflow: hidden;
+}
+.den-canvas {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: auto;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.den-lock {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  color: var(--cream);
+}
+.den-item.is-locked .den-lock { display: grid; }
+.den-lock svg {
+  width: 18px;
+  height: 20px;
+  padding: 8px;
+  box-sizing: content-box;
+  background: rgba(24, 14, 46, .8);
+  border: 2px solid rgba(255, 246, 227, .7);
+  border-radius: 50%;
+  box-shadow: 0 3px 0 rgba(13, 7, 30, .7);
+}
+.den-new {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: none;
+  padding: 4px 6px 3px;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 rgba(13, 7, 30, .55);
+}
+.den-item.is-new .den-new { display: block; }
+.den-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--sun);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 rgba(13, 7, 30, .55);
+}
+.den-item.is-selected .den-check { display: grid; }
+.den-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 5px;
+  padding: 8px 9px 9px;
+  min-width: 0;
+}
+.den-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.den-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.den-swatches { display: inline-flex; flex: 0 0 auto; gap: 2px; }
+.den-swatches i { width: 8px; height: 8px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.den-status {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+.den-item.is-selected { background: #fff3c2; }
+.den-item.is-selected .den-status { color: var(--teal); }
+.den-item.is-locked { background: #e6dccb; box-shadow: 0 3px 0 rgba(27, 18, 53, .5); }
+.den-item.is-locked:hover { background: #ece2d2; transform: none; box-shadow: 0 3px 0 rgba(27, 18, 53, .5); }
+.den-item.is-locked:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(27, 18, 53, .5); }
+.den-item.is-locked .den-preview { filter: saturate(.55) brightness(.84); }
+.den-item.is-locked .den-name { color: var(--ink-soft); }
+.den-item.is-locked .den-swatches { opacity: .3; filter: grayscale(1); }
+.den-item.is-locked .den-status { color: var(--coral-deep); }
+.den-item.is-denied { animation: deny-shake .32s ease; }
+@keyframes deny-shake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px) rotate(-1deg); }
+  46% { transform: translateX(5px) rotate(1deg); }
+  70% { transform: translateX(-3px); }
+}
+
+/* No lobbing a shortcut at the game while the den modal owns the screen */
+.app[data-den="1"] .touch-dock { opacity: .35; pointer-events: none; }
 
 /* ---------- Touch dock ---------- */
 
@@ -747,11 +1143,26 @@ kbd.kbd-arrow {
   .title { margin-top: 13px; font-size: clamp(50px, 15.5vw, 78px); align-items: center; line-height: .84; text-shadow: 0 3px 0 var(--ink), 4px 4px 0 rgba(24, 12, 46, .75); }
   .title-run { margin-left: 0; }
   .lede { margin-top: 13px; max-width: 300px; font-size: 13.5px; line-height: 1.45; color: rgba(255, 246, 227, .96); text-shadow: 0 1px 0 rgba(22, 11, 44, .55), 0 0 12px rgba(22, 11, 44, .45); }
-  .start-cta { margin-top: 16px; }
+  .start-cta {
+    margin-top: 16px;
+    width: 100%;
+    max-width: 290px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .start-cta .btn { width: 100%; min-height: 46px; padding: 0 14px; }
+  .start-meta { margin-top: 8px; padding: 4px 8px 3px; font-size: 7.5px; text-align: center; }
   .btn { min-height: 46px; font-size: 11px; padding: 0 14px; border-width: 2.5px; border-radius: 12px; }
   .start-controls { display: none; }
+  .btn-swatch { width: 20px; height: 20px; }
+  .btn-count { font-size: 8px; }
 
-  .modal-overlay { padding: 14px; }
+  .unlock-toast { top: 46px; padding: 7px 13px 8px; gap: 3px; border-width: 2.5px; border-radius: 11px; box-shadow: 0 3px 0 var(--ink); }
+  .unlock-toast-kicker { font-size: 7px; }
+  .unlock-toast strong { font-size: 18px; }
+
+  .modal-overlay { padding: 12px; }
   .card { padding: 22px 18px 16px; border-width: 2.5px; border-radius: 19px; box-shadow: 5px 6px 0 var(--ink); width: min(360px, 100%); }
   .card-title { font-size: 37px; }
   .card-copy { font-size: 14px; margin-top: 8px; }
@@ -761,11 +1172,43 @@ kbd.kbd-arrow {
   .result-grid { margin-top: 12px; padding: 8px 4px; gap: 4px; }
   .result-grid dd { font-size: 11.5px; }
   .result-grid dt { font-size: 7.5px; }
+  .over-unlock { margin-top: 10px; padding: 8px 11px 9px; gap: 8px; border-width: 2px; border-radius: 11px; }
+  .over-unlock-kicker { font-size: 7px; }
+  .over-unlock strong { font-size: 17px; }
+  .over-unlock-go { font-size: 8.5px; }
   .card-actions { margin-top: 14px; gap: 8px; }
   .card-actions .btn { min-height: 44px; font-size: 10px; padding: 0 11px; gap: 6px; }
   .card-actions .btn kbd { display: none; }
   .card-actions .btn-ghost { min-width: 72px; }
+  .over-card .card-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .over-card .card-actions .btn-primary { grid-column: 1 / -1; }
+  .over-card .card-actions .btn-ghost { min-width: 0; width: 100%; }
   .card-foot { margin-top: 13px; font-size: 7.5px; gap: 5px; }
+
+  /* Den fits all eight runners on a phone without scrolling */
+  .den-overlay { padding: 10px; }
+  .den-card { width: min(380px, 100%); padding: 15px 13px 14px; gap: 10px; border-radius: 18px; }
+  .den-head { gap: 8px; }
+  .den-head-copy { gap: 4px; }
+  .den-title { font-size: 25px; }
+  .den-sub { font-size: 11.5px; line-height: 1.35; }
+  .den-close { width: 34px; height: 34px; border-width: 2px; border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
+  .den-close svg { width: 14px; height: 14px; }
+  .den-progress { padding: 7px 9px 8px; gap: 5px; border-width: 2px; border-radius: 10px; }
+  .den-progress-row { font-size: 7px; gap: 2px 8px; letter-spacing: .03em; }
+  .den-bar { height: 10px; border-radius: 5px; }
+  .den-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: -2px -3px -3px -2px; padding: 2px 3px 3px 2px; }
+  .den-item { border-width: 2px; border-radius: 11px; box-shadow: 0 3px 0 var(--ink); }
+  .den-item:hover { transform: none; box-shadow: 0 3px 0 var(--ink); }
+  .den-preview { height: 68px; border-bottom-width: 2px; }
+  .den-meta { padding: 6px 4px 6px; gap: 4px; align-items: center; }
+  .den-name-row { justify-content: center; width: 100%; }
+  .den-name { font-size: 11px; text-align: center; }
+  .den-swatches { display: none; }
+  .den-status { font-size: 6.5px; letter-spacing: .02em; text-align: center; }
+  .den-check { top: 4px; right: 4px; width: 18px; height: 18px; font-size: 9px; border-width: 1.5px; }
+  .den-new { top: 4px; left: 4px; padding: 3px 4px 2px; font-size: 6px; border-width: 1.5px; }
+  .den-lock svg { width: 12px; height: 14px; padding: 5px; border-width: 1.5px; }
 
   .touch-dock { gap: 9px; }
   .touch-btn { height: 60px; border-radius: 15px; }
@@ -778,6 +1221,18 @@ kbd.kbd-arrow {
   .icon-btn { width: 35px; height: 35px; }
   .touch-btn { height: 56px; }
   .title { font-size: 50px; }
+}
+
+/* Very narrow phones: give the four-column den roster a little more room so
+   even "Riptide" and "Classic" fit without ellipsis. */
+@media (max-width: 350px) {
+  .den-card { padding-left: 9px; padding-right: 9px; }
+  .den-grid { gap: 5px; }
+  .den-meta { padding-left: 2px; padding-right: 2px; }
+  .den-name { font-size: 9.5px; letter-spacing: 0; }
+  .den-status { font-size: 6px; letter-spacing: 0; }
+  .den-check { top: 3px; right: 3px; width: 16px; height: 16px; font-size: 8px; }
+  .den-new { top: 3px; left: 3px; padding: 2px 3px; font-size: 5.5px; }
 }
 
 @media (max-width: 860px) and (max-height: 690px) {
@@ -826,6 +1281,55 @@ kbd.kbd-arrow {
   .result-grid { margin-top: 8px; padding: 6px; }
   .card-actions { margin-top: 10px; }
   .card-foot { display: none; }
+}
+
+/* Short windows and phones with a modest stage: compact card chrome so the
+   unlock callout and game-over actions never get clipped. */
+@media (max-height: 640px) {
+  .over-card { padding: 15px 16px 12px; }
+  .over-card .card-kicker { font-size: 8.5px; }
+  .over-card .card-title { font-size: 32px; }
+  .over-card .final-score-wrap { margin-top: 7px; }
+  .over-card .final-score { font-size: 38px; }
+  .over-card .result-grid { margin-top: 9px; padding: 6px 4px; }
+  .over-card .over-unlock { margin-top: 8px; padding: 7px 10px 8px; }
+  .over-card .over-unlock strong { font-size: 16px; }
+  .over-card .card-actions { margin-top: 10px; }
+  .over-card .card-foot { display: none; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .start-cta { flex-direction: row; width: auto; max-width: none; gap: 10px; margin-top: 10px; }
+  .start-cta .btn { width: auto; min-height: 40px; padding: 0 13px; }
+  .start-meta { margin-top: 7px; font-size: 7px; }
+  .den-overlay { padding: 8px; }
+  .den-card { padding: 10px 12px; gap: 6px; border-radius: 15px; }
+  .den-title { font-size: 20px; }
+  .den-sub { display: none; }
+  .den-close { width: 30px; height: 30px; }
+  .den-progress { padding: 5px 8px; gap: 3px; }
+  .den-progress-row { font-size: 7px; }
+  .den-bar { height: 9px; }
+  .den-grid { gap: 6px; }
+  .den-preview { height: 50px; }
+  .den-meta { padding: 4px 3px 5px; gap: 2px; }
+  .den-status { font-size: 6px; }
+  .den-check { top: 3px; right: 3px; width: 16px; height: 16px; font-size: 8px; }
+  .den-new { top: 3px; left: 3px; padding: 2px 3px; font-size: 5.5px; }
+  .over-card { width: min(540px, 100%); padding: 10px 16px 9px; }
+  .over-card .card-kicker { display: none; }
+  .over-card .card-title { font-size: 23px; }
+  .over-card .final-score-wrap { margin-top: 3px; }
+  .over-card .final-score { font-size: 27px; }
+  .over-card .result-grid { margin-top: 5px; padding: 4px 4px; }
+  .over-card .over-unlock { margin-top: 6px; padding: 5px 10px 5px; }
+  .over-card .card-actions { display: flex; flex-wrap: nowrap; margin-top: 7px; gap: 6px; }
+  .over-card .card-actions .btn { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0 8px; font-size: 9px; }
+  .over-card .card-actions .btn-primary { flex: 1.4 1 0; }
+  .over-card .card-actions .btn-ghost { width: auto; }
+  .over-card .card-actions .btn kbd { display: none; }
+  .over-card .card-foot { display: none; }
+  .app[data-den="1"] .touch-dock { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

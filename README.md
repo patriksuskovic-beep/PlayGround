@@ -18,6 +18,7 @@ The site is a static bundle: serve this folder over HTTP and open `index.html`. 
 | Pause / resume | `P`, `Esc` (`Enter` also resumes; header button works too) | Pause button in the header |
 | Quick restart | `R` | — (use **Restart** on the pause card) |
 | Mute / unmute | `M` or the speaker button | Speaker button |
+| Dino den | Open from the start screen or game-over card; `Esc` closes, `Tab` cycles the roster, `Enter` equips | Tap **Dino den**; tap a dino to equip it |
 
 Tips:
 
@@ -25,23 +26,25 @@ Tips:
 - Low birds (near the ground) need a jump, mid birds need a duck (or a well-timed full jump) and high birds can be ignored.
 - Pressing down while airborne slams the dino back to the ground, which is useful after hopping a cactus.
 - Golden eggs arc through the air worth **25 points each**. Score also builds with distance.
+- Every **10,000 m** of best distance unlocks a new dino; the next unlock and progress bar live in the **Dino den**.
 
 ## Features
 
 - **Endless, fair procedural runner** — cactus groups (single, double, triple and flowering), three pterodactyl altitudes and parabolic egg arcs, with a gentle speed ramp and a raised spawn timer after each egg arc. A simple input bot can survive indefinitely at top speed, so every pattern is clearable.
-- **Day / night cycle** — the desert, sky, sun/moon, clouds, ground and runner palettes cross-fade every ~6,200 px of distance (`Day 01`, `Night 01`, `Day 02`, …). The HUD pill shows the current phase.
-- **Juicy feedback** — dust bursts, landing puffs, egg sparkles, floating `+25` score pops, screen shake, score bumps and a wipeout tumble with a short beat before the game-over card appears.
-- **Persistent progress** — best score and sound preference live in `localStorage`, with graceful fallback if storage is unavailable. A “New best” ribbon appears when you beat your record.
-- **Responsive & touch-ready** — dedicated layouts for desktop, tablet, portrait phones, small phones and landscape phones. Touch buttons meet a comfortable tap size, the stage and controls respect `env(safe-area-inset-*)`, and browser scroll / zoom / context-menu gestures are suppressed on the playfield.
-- **Accessible by default** — semantic buttons with labels and pressed states, visible focus outlines, focus moved to the primary action on pause / game over, `aria-hidden` on decorative overlays, and a `prefers-reduced-motion` mode that removes shake and animations.
-- **Zero runtime dependencies** — no frameworks, no build step, no network requests. Game art is drawn on a low-resolution canvas (around 240–600 × 270 logical pixels) and nearest-neighbour scaled; static sky, mesa and ground layers are cached offscreen for speed.
+- **Eight-dino roster & Dino den** — Classic, Raptor, Spike, Trix, Riptide, Midas, Frost and Blaze each have their own day and night palette plus pixel-art gear (frills, horns, back plates, stripes, fins, crowns, scarves, flame crests). A new dino unlocks every 10,000 m of best distance (0 m through 70,000 m). The **Dino den** modal shows all eight runners with live pixel previews, locked silhouettes, swatch dots, unlock progress for the next tier, and one-tap equip. Gear is layered around the unchanged dino body and hitbox, so every skin plays identically.
+- **Day / night cycle** — the desert, sky, sun/moon, clouds, ground and the active dino's palette cross-fade every ~6,200 px of distance (`Day 01`, `Night 01`, `Day 02`, …). The HUD pill shows the current phase.
+- **Juicy feedback** — dust bursts, landing puffs, egg sparkles, floating `+25` score pops, screen shake, score bumps, an in-run toast when a 10,000 m tier unlocks, and a wipeout tumble with a short beat before the game-over card appears (which includes an **Equip** shortcut when the run unlocked a new dino).
+- **Persistent progress** — best score, best distance (which drives unlocks), selected dino and sound preference live in `localStorage`, with graceful fallback if storage is unavailable. Tier-crossing distance is saved immediately; ordinary progress is flushed in coarse steps, on crash, on return to the menu, and when the page is hidden. A “New best” ribbon appears when you beat your record.
+- **Responsive & touch-ready** — dedicated layouts for desktop, tablet, portrait phones, small phones and landscape phones. The full roster fits in the Dino den without scrolling on a 320 px phone, game-over cards with the unlock callout fit short landscape stages, touch buttons meet a comfortable tap size, the stage and controls respect `env(safe-area-inset-*)`, and browser scroll / zoom / context-menu gestures are suppressed on the playfield.
+- **Accessible by default** — semantic buttons with labels and pressed states (`aria-pressed` on den cards, `aria-disabled` on locked cards), visible focus outlines, focus moved to the primary action on pause / game over, focus trapping and restoration while the Dino den modal is open, `aria-hidden` on decorative overlays, and a `prefers-reduced-motion` mode that removes shake and animations.
+- **Zero runtime dependencies** — no frameworks, no build step, no network requests. Game art is drawn on a low-resolution canvas (around 300–600 × 270 logical pixels) and nearest-neighbour scaled; static sky, mesa and ground layers are cached offscreen for speed. The chasing ranger and his net are decorative and spaced well clear of the dino at every stage size.
 
 ## Project layout
 
 ```
-index.html          Page shell, HUD, overlays, touch dock
-styles.css          Theme, responsive layout, safe-area and reduced-motion rules
-game.js             Canvas renderer, physics, spawning, audio, input, persistence
+index.html          Page shell, HUD, overlays, Dino den, touch dock
+styles.css          Theme, responsive layout, Dino den, safe-area and reduced-motion rules
+game.js             Canvas renderer, physics, spawning, audio, input, dino roster, unlocks, persistence
 assets/fonts/       Self-hosted woff2 webfonts (Bungee, Silkscreen, Space Grotesk)
 screenshots/        Local visual-check captures (git-ignored)
 start.sh            Static dev server entry point (workspace runtime)
@@ -49,7 +52,7 @@ start.sh            Static dev server entry point (workspace runtime)
 
 ### Debug hook
 
-Appending `?debug=1` to the URL exposes a small `window.__dino` helper used by the automated checks (`snapshot`, `skip(seconds)`, `clear()`, `setTimer(seconds)`, `addCactus()`, `addBird()`, `addEggArc()`, jump/duck helpers). It is completely inactive on normal URLs.
+Appending `?debug=1` to the URL exposes a small `window.__dino` helper used by the automated checks (`snapshot`, `skip(seconds)`, `clear()`, `setTimer(seconds)`, `addCactus()`, `addBird()`, `addEggArc()`, jump/duck helpers, `setBestDistance(m)`, `selectSkin(id)` and `openDen()` / `closeDen()`). `snapshot` also reports `bestDistance`, the current `skin`, `denOpen`, and the roster with each dino's unlock tier and state. It is completely inactive on normal URLs.
 
 ## Tech notes
 
@@ -66,6 +69,8 @@ The following local-only scripts (not part of the shipped site) were used agains
 - touch suite: tap-to-start, hold-to-jump, short hop, duck hold, stage tap / swipe, multi-touch fast-fall, header pause / resume, pause-card restart, game-over / menu dock states;
 - persistence: best score and sound preference across reloads, new-best ribbon logic, corrupt-storage fallback;
 - soak bot: six 150-second simulated runs at maximum speed with no failures;
+- customization suite: reaching 10,000 m in a live run toasts and unlocks Raptor, all eight 10,000 m tiers gate selection correctly, every skin renders distinct dino pixels, locked cards reject clicks and keyboard shortcuts, selection and best distance survive reloads (including mid-run reloads), and the Dino den modal traps / restores focus and blocks game shortcuts;
+- mobile layout suite: start, den and game-over cards (with the unlock callout and new-best ribbon) fit inside the stage at 360×640, 390×844, 320×568 and 640×360, every dino name reads in full, spacing between dino, ranger and net stays clear, and touch controls (tap / hold jump, hold duck, swipe down) work;
 - visual passes via Playwright screenshots at desktop, tablet, portrait / landscape phone sizes.
 
 ---
