@@ -83,6 +83,14 @@
     bird: '#ffe0b2', birdHi: '#fff8e8', beak: '#ff5b4d', birdEye: '#2a1740', birdPupil: '#2a1740',
     egg: '#ffd45c', eggHi: '#fff3b8', eggShade: '#e59a3f',
     dust: '#ffe2a8', shimmer: '#fff2c9',
+    skin: '#f4b183', skinHi: '#ffd6a6', skinShade: '#c97955',
+    hat: '#f0c36a', hatHi: '#ffe4a3', hatShade: '#b9823f',
+    shirt: '#2f9c92', shirtHi: '#5fd2bd', shirtShade: '#1e6b6a',
+    pants: '#8a573f', pantsHi: '#b07850', pantsShade: '#5a3530',
+    boot: '#2c1c38', bootHi: '#55406a',
+    belt: '#4a2c2a', beltBuckle: '#ffd45c', stache: '#6b3a2e', hunterEye: '#2a1740',
+    netPole: '#a8623a', netPoleHi: '#e8a567', netRim: '#ffd45c', netRimHi: '#fff2b0',
+    netMesh: '#8fe6d8', netMeshHi: '#e8fff8', netMeshShade: '#4fb8ad',
   };
   const NIGHT = {
     sky: ['#070a24', '#0c0f33', '#131641', '#1c1b53', '#272168', '#392a79', '#533685', '#74438b'],
@@ -99,6 +107,14 @@
     bird: '#ece2f8', birdHi: '#ffffff', beak: '#ffd27a', birdEye: '#1b163f', birdPupil: '#ece2f8',
     egg: '#ffe27c', eggHi: '#fff8cf', eggShade: '#e7a855',
     dust: '#a495d0', shimmer: '#fff3c4',
+    skin: '#ffd4ae', skinHi: '#fff0dc', skinShade: '#c9998c',
+    hat: '#e9cf98', hatHi: '#fff2c8', hatShade: '#a58d6c',
+    shirt: '#48bdb4', shirtHi: '#9bf0de', shirtShade: '#2a7f85',
+    pants: '#b593b0', pantsHi: '#d8b8ce', pantsShade: '#806689',
+    boot: '#7d6796', bootHi: '#b3a0c8',
+    belt: '#8a6f96', beltBuckle: '#ffe27c', stache: '#7b5f8c', hunterEye: '#1b163f',
+    netPole: '#e0a878', netPoleHi: '#ffe2b8', netRim: '#ffe27c', netRimHi: '#fffad2',
+    netMesh: '#7fe3e0', netMeshHi: '#efffff', netMeshShade: '#4fb8bd',
   };
 
   /* ------------------------------------------------------------------ *
@@ -288,6 +304,64 @@
     ],
   ];
 
+  // Ranger chasing the dino with a net. Rows 0–16 are shared head/torso;
+  // rows 17–22 swap per pose. 20 × 23 cells → 40 × 46 logical px.
+  const HUNTER_TOP = [
+    '........++HH++......',
+    '.......+HHHHHH+.....',
+    '.......+HHHHHH+.....',
+    '......+HHHHHHHH+....',
+    '..++++HHHHHHHHHH++..',
+    '..----------------..',
+    '........sSSSSS......',
+    '........sSSSSkS.....',
+    '........sSEESSk.....',
+    '........sSSMMMM.....',
+    '.......sSSSSSs......',
+    '......-bBBBBBb-.....',
+    '.....+bBBBBBBBb+....',
+    '.....+bBBBBBBBb+....',
+    '.....dBBBBBBBBd.....',
+    '.....dBBBBBBBBd.....',
+    '.....dDDDDDDGDd.....',
+  ];
+  const HUNTER_LEGS = {
+    idle: [
+      '......PPPPPPPP......',
+      '......pPPPpPPP......',
+      '.....qPPP..qPPP.....',
+      '.....qPPP..qPPP.....',
+      '.....OPPO..OPPO.....',
+      '....oOOOO..oOOOO....',
+    ],
+    runA: [
+      '......PPPPPPPP......',
+      '.....qPPP..pPPPP....',
+      '....qPPP....pPPPP...',
+      '...qPPP......pPPO...',
+      '..oOOO.......pOOo...',
+      '............oOOOO...',
+    ],
+    runB: [
+      '......PPPPPPPP......',
+      '.....qPPPP.pPPP.....',
+      '....qPPPP...pPPPP...',
+      '...qPPPP.....pPPO...',
+      '..oOPPP......oOOo...',
+      '..oOOOO.............',
+    ],
+    jump: [
+      '......PPPPPPPP......',
+      '.....qPPP..pPPP.....',
+      '....qPPP....pPPPP...',
+      '...qPPP......pPPPO..',
+      '..oOOO........pOOO..',
+      '..oOOO.......oOOOo..',
+    ],
+  };
+  const HUNTER_ROWS = {};
+  for (const k of Object.keys(HUNTER_LEGS)) HUNTER_ROWS[k] = HUNTER_TOP.concat(HUNTER_LEGS[k]);
+
   // Cached parsed sprites: arrays of [x, y, w, h, key]
   const spriteCache = new Map();
   function parseSprite(name, rows, paletteMap) {
@@ -322,6 +396,21 @@
   const DUCK_MAP = DINO_MAP;
   const CACTUS_MAP = { '#': 'cactus', '+': 'cactusHi', '-': 'cactusShade', 'o': 'bloomCore' };
   const BIRD_MAP = { '#': 'bird', '+': 'birdHi', 'o': 'birdEye', 'b': 'beak', 'y': 'beak' };
+  const HUNTER_MAP = {
+    'H': 'hat', '+': 'hatHi', '-': 'hatShade',
+    'S': 'skin', 'k': 'skinHi', 's': 'skinShade', 'E': 'hunterEye', 'M': 'stache',
+    'B': 'shirt', 'b': 'shirtHi', 'd': 'shirtShade',
+    'D': 'belt', 'G': 'beltBuckle',
+    'P': 'pants', 'p': 'pantsShade', 'q': 'pantsHi',
+    'O': 'boot', 'o': 'bootHi',
+  };
+
+  // The ranger's chase hop is purely visual: high enough to clear big cacti
+  // and low/mid pterodactyls without ever touching collision logic.
+  const HOP_H = 90;
+  const HOP_G = 1400;
+  const HOP_V = Math.sqrt(2 * HOP_G * HOP_H);
+  const HOP_T = HOP_V / HOP_G;     // seconds from take-off to apex
 
   /* ------------------------------------------------------------------ *
    *  Audio: tiny synthesized chiptune SFX (Web Audio, no files)
@@ -447,6 +536,12 @@
   const dino = {
     alt: 0, vy: 0, grounded: true, ducking: false, runPhase: 0, blinkT: 2.4, blinking: 0,
     dead: false, deadT: 0, wasAir: false, landDustT: 0,
+  };
+  // The net-carrying ranger running just behind the dino. Decorative only:
+  // no hitbox, no score effect — it chases, hops hazards and celebrates a wipeout.
+  const hunter = {
+    alt: 0, vy: 0, grounded: true, runPhase: 0, dustT: 0.3,
+    blinkT: 2.1, blinking: 0,
   };
   const input = { jumpHeld: false, keyDown: false, touchDown: false, pointerDown: false, down: false, duckKey: false, duckTouch: false, duckPointer: false };
   let jumpBuffer = 0;
@@ -858,6 +953,27 @@
     }
   }
 
+  // Crisp single-pixel helpers for the ranger's procedural net and arms.
+  function fillPx(x, y, w, h, color, alpha) {
+    if (alpha !== undefined) {
+      const prev = ctx.globalAlpha;
+      ctx.globalAlpha = prev * alpha;
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+      ctx.globalAlpha = prev;
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+    }
+  }
+  function fillPxLine(x0, y0, x1, y1, color, alpha, thick) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      fillPx(x0 + (x1 - x0) * t - thick / 2, y0 + (y1 - y0) * t - thick / 2, thick, thick, color, alpha);
+    }
+  }
+
   function drawFlower(cx, cy, P) {
     ctx.fillStyle = P.cactusHi;
     ctx.fillRect(cx - 1, cy - 2, 2, 3);
@@ -978,6 +1094,125 @@
     ctx.fillStyle = `rgba(23,12,40,${(0.22 * shrink).toFixed(3)})`;
     ctx.fillRect(x, groundY + 2, w, 2);
     ctx.fillRect(x + 4, groundY + 4, Math.max(2, w - 8), 1);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  The ranger chasing the dino with a net (decorative, never a hazard)
+   * ------------------------------------------------------------------ */
+  function hunterDrawX() {
+    let x = Math.max(2, runnerX - 58);
+    if (state === 'over') {
+      // Skid up behind the fallen dino to gloat.
+      const e = smooth(clamp(stateT / 0.3, 0, 1));
+      x = Math.min(x + 14 * e, runnerX - 30);
+    }
+    return Math.round(x);
+  }
+
+  function hunterPose() {
+    const running = state === 'playing' || (state === 'over' && stateT < 0.18);
+    if (!hunter.grounded) return 'jump';
+    if (running) return Math.floor(hunter.runPhase) % 2 === 0 ? 'runA' : 'runB';
+    return 'idle';
+  }
+
+  function hunterNetAngle(pose) {
+    // On narrow stages the ranger sits closer to the dino, so tilt the net
+    // higher and drape it over the dino's back instead of hiding behind it.
+    const gap = runnerX - hunterDrawX();
+    const tight = clamp((58 - gap) / 20, 0, 1);
+    if (state === 'over') {
+      if (stateT < 0.2) return -30 - tight * 16 + Math.sin(stateT * 24) * 4;
+      const t = stateT - 0.2;
+      return -56 - tight * 10 + Math.sin(t * 15) * 5 * Math.exp(-t * 1.5);
+    }
+    if (state === 'menu' || state === 'paused') return -16 - tight * 32 + Math.sin(animT * 1.7) * 3;
+    if (pose === 'jump') return -46 - tight * 24 + Math.sin(hunter.runPhase * 0.9) * 5;
+    return -18 - tight * 30 + Math.sin(hunter.runPhase * Math.PI) * (7 - tight * 3);
+  }
+
+  function drawHunterBackArm(x, top, pose, P) {
+    let cfg;
+    if (pose === 'jump') cfg = [5, 28, 3.5, 25.5];
+    else if (pose === 'runA') cfg = [6.5, 29.5, 5.5, 33.5];
+    else cfg = [8.5, 31, 8, 35.5];
+    const x0 = x + 12, y0 = top + 26;
+    const ex = x + cfg[0], ey = top + cfg[1];
+    const hx = x + cfg[2], hy = top + cfg[3];
+    fillPxLine(x0, y0, ex, ey, P.shirt, 1, 4);
+    fillPxLine(x0, y0 - 1.2, ex, ey - 1.2, P.shirtHi, 1, 1.2);
+    fillPx(hx - 2, hy - 2, 4, 4, P.skin);
+    fillPx(hx - 2, hy - 2, 2.5, 1.5, P.skinHi);
+  }
+
+  function drawHunterNet(x, top, angleDeg, P) {
+    const hx = 33, hy = 27;                 // gripping hand, relative to sprite origin
+    const a = angleDeg * Math.PI / 180;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    const R = 9, L = 25;
+    const cx = x + hx + dx * (L + R), cy = top + hy + dy * (L + R);   // hoop centre
+    const bx = cx - dx * 15, by = cy - dy * 5 + 10;                   // mesh bag tip
+    // Soft mesh bag: tapering pixel circles from the hoop to the tip.
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10;
+      const mx = cx + (bx - cx) * t, my = cy + (by - cy) * t;
+      fillCirclePx(mx, my, R * (1 - t * 0.84), P.netMesh, 0.24);
+    }
+    // Mesh strings fan from the rim to the bag tip.
+    const fan = [[-0.55, 0.85], [0, 0.95], [0.55, 0.85], [-0.25, 0.9]];
+    for (let i = 0; i < fan.length; i++) {
+      const sx0 = fan[i][0] * R, sy0 = fan[i][1] * R;
+      const mx = cx + sx0 * 0.6 + (bx - cx) * 0.55, my = cy + sy0 * 0.9 + (by - cy) * 0.55;
+      fillPxLine(cx + sx0, cy + sy0, mx, my, P.netMeshHi, 0.85, 1);
+      fillPxLine(mx, my, bx + fan[i][0] * 1.5, by + fan[i][1] * 1.5, P.netMeshShade, 0.95, 1);
+    }
+    // Golden rim.
+    const ir = R - 2.2;
+    for (let yy = -R; yy <= R; yy++) {
+      for (let xx = -R; xx <= R; xx++) {
+        const d2 = xx * xx + yy * yy;
+        if (d2 <= R * R && d2 > ir * ir) {
+          fillPx(cx + xx, cy + yy, 1, 1, (xx + yy < -R * 0.5) ? P.netRimHi : P.netRim);
+        }
+      }
+    }
+    // Pole from the hand up to the hoop edge, then the gripping arm.
+    const ex = cx - dx * R, ey = cy - dy * R;
+    const px0 = x + hx - dx * 3, py0 = top + hy - dy * 3;
+    fillPxLine(px0, py0, ex, ey, P.netPole, 1, 2.2);
+    fillPxLine(px0, py0 - 0.6, ex, ey - 0.6, P.netPoleHi, 1, 0.9);
+    const handX = x + hx, handY = top + hy;
+    fillPxLine(x + 30, top + 25, handX - 1, handY, P.shirt, 1, 4);
+    fillPxLine(x + 30, top + 24, handX - 2, handY - 1.2, P.shirtHi, 1, 1.2);
+    fillPx(handX - 2.5, handY - 2.5, 5, 5, P.skin);
+    fillPx(handX - 1.5, handY - 2.5, 3, 2, P.skinHi);
+  }
+
+  function drawHunter(P) {
+    const x = hunterDrawX();
+    const pose = hunterPose();
+    const top = groundY - Math.round(hunter.alt) - 46;
+    drawHunterBackArm(x, top, pose, P);
+    drawParsed(parseSprite('hunter_' + pose, HUNTER_ROWS[pose], HUNTER_MAP), x, top, P, HUNTER_MAP);
+    if (hunter.blinking > 0 && pose !== 'jump') fillPx(x + 20, top + 16, 4, 2, P.skin);
+  }
+
+  // The net is a separate layer drawn in front of the dino so the hoop and
+  // mesh stay readable even when the ranger is tucked close on phones.
+  function drawHunterNetLayer(P) {
+    const pose = hunterPose();
+    const top = groundY - Math.round(hunter.alt) - 46;
+    drawHunterNet(hunterDrawX(), top, hunterNetAngle(pose), P);
+  }
+
+  function drawHunterShadow() {
+    const alt = Math.max(0, hunter.alt);
+    const shrink = clamp(1 - alt / 150, 0.32, 1);
+    const w = Math.round(28 * shrink);
+    const x = Math.round(hunterDrawX() + 20 - w / 2);
+    ctx.fillStyle = `rgba(23,12,40,${(0.2 * shrink).toFixed(3)})`;
+    ctx.fillRect(x, groundY + 3, w, 2);
+    ctx.fillRect(x + 4, groundY + 5, Math.max(2, w - 8), 1);
   }
 
   function drawObstacle(ob, P) {
@@ -1283,6 +1518,86 @@
     }
   }
 
+  function resetHunter() {
+    hunter.alt = 0;
+    hunter.vy = 0;
+    hunter.grounded = true;
+    hunter.runPhase = 0;
+    hunter.dustT = 0.24;
+    hunter.blinkT = rand(2.2, 4.4);
+    hunter.blinking = 0;
+  }
+
+  function updateHunterBlink(dt) {
+    if (hunter.blinking > 0) hunter.blinking -= dt;
+    else {
+      hunter.blinkT -= dt;
+      if (hunter.blinkT <= 0) {
+        hunter.blinking = 0.1;
+        hunter.blinkT = rand(2.4, 5.2);
+      }
+    }
+  }
+
+  function moveHunter(dt) {
+    if (hunter.grounded) return;
+    hunter.vy -= HOP_G * dt;
+    hunter.alt += hunter.vy * dt;
+    if (hunter.alt <= 0 && hunter.vy < 0) {
+      hunter.alt = 0;
+      hunter.vy = 0;
+      hunter.grounded = true;
+      const hx = hunterDrawX() + 20;
+      for (let i = 0; i < 4; i++) {
+        addParticle({
+          x: hx + rand(-9, 9), y: groundY + 1, vx: -speed * 0.16 - rand(0, 14), vy: -rand(6, 24),
+          g: 30, life: rand(0.24, 0.44), max: 0.44, size: 2, ck: 'dust', shape: 'square',
+        });
+      }
+    }
+  }
+
+  // Visual-only chaser AI: hops the same hazards the dino dodges, timed so
+  // each hazard crosses the ranger near the top of his leap.
+  function updateHunter(dt) {
+    updateHunterBlink(dt);
+    const hx = hunterDrawX();
+    const center = hx + 20;
+
+    if (hunter.grounded) {
+      const reach = speed * HOP_T;
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        if (ob.x + ob.w < center - 12) continue;          // already behind the ranger
+        if (ob.kind === 'bird' && ob.alt >= 60) continue; // high birds pass overhead
+        if (ob.x <= center + reach - ob.w / 2) {
+          hunter.grounded = false;
+          hunter.vy = HOP_V;
+          hunter.alt = 0.01;
+          burstDust(hx + 12, groundY - 1, 3, { spread: 14, up: 14, life: 0.3, back: 8 });
+          break;
+        }
+      }
+    }
+    moveHunter(dt);
+
+    hunter.runPhase += dt * (9.5 + speed * 0.03);
+
+    // Pattering dust behind the ranger's boots while he is on the ground.
+    if (hunter.grounded && state === 'playing') {
+      hunter.dustT -= dt;
+      if (hunter.dustT <= 0) {
+        hunter.dustT = clamp(0.17 - speed * 0.00012, 0.115, 0.17);
+        addParticle({
+          x: hx + 10 + rand(-2, 2), y: groundY - 1, vx: -speed * 0.22 - rand(0, 10), vy: -rand(3, 13),
+          g: 26, life: rand(0.2, 0.34), max: 0.34, size: 2, ck: 'dust', shape: 'square',
+        });
+      }
+    } else {
+      hunter.dustT = Math.min(hunter.dustT, 0.06);
+    }
+  }
+
   function doJump() {
     dino.grounded = false;
     dino.ducking = false;
@@ -1383,6 +1698,9 @@
       if (ob.x + ob.w < -14) obstacles.splice(i, 1);
     }
 
+    // The ranger chases from behind; purely visual, never collides.
+    updateHunter(dt);
+
     // Golden egg arcs
     eggCooldown -= dt;
     if (eggCooldown <= 0) {
@@ -1452,6 +1770,7 @@
     flash = 0.55;
     flashColor = '255,236,205';
     burstCrash();
+    burstDust(Math.max(8, hunterDrawX() + 14), groundY - 1, 5, { spread: 18, up: 16, life: 0.36, back: 10 });
     sfx.hit();
     if (newBest) sfx.newBest();
     syncHeader();
@@ -1460,6 +1779,9 @@
   function updateOver(dt) {
     stateT += dt;
     dino.deadT += dt;
+    updateHunterBlink(dt);
+    moveHunter(dt);
+    hunter.runPhase += dt * (9.5 + speed * 0.03);
     if (dino.alt > 0) {
       dino.vy -= 1900 * dt;
       dino.alt += dino.vy * dt;
@@ -1486,6 +1808,10 @@
     dino.grounded = true;
     dino.ducking = false;
     dino.dead = false;
+    hunter.alt = 0;
+    hunter.vy = 0;
+    hunter.grounded = true;
+    updateHunterBlink(dt);
     shake = 0;
     flash = 0;
     if (night > 0) night = Math.max(0, night - dt * 4);
@@ -1611,6 +1937,7 @@
     runnerX = baseRunnerX;
     dino.alt = 0; dino.vy = 0; dino.grounded = true; dino.ducking = false;
     dino.runPhase = 0; dino.blinkT = 1.8; dino.blinking = 0; dino.dead = false; dino.deadT = 0;
+    resetHunter();
     stopInputs();
     blurActive();
 
@@ -1669,6 +1996,7 @@
     sceneScroll = 0;
     runnerX = baseRunnerX;
     dino.alt = 0; dino.vy = 0; dino.grounded = true; dino.ducking = false; dino.dead = false;
+    resetHunter();
     shownScore = -1; shownBest = -1; shownMode = '';
     el.pauseScreen.classList.add('hidden');
     el.overScreen.classList.add('hidden');
@@ -1797,11 +2125,18 @@
 
     if (state === 'menu') drawMenuCacti(P);
 
+    // The ranger sits in a midground layer behind eggs, hazards and the dino
+    // so gameplay pickups and obstacles always stay readable. His net is
+    // added after the dino (see drawHunterNetLayer) to keep the hoop visible.
+    drawHunterShadow();
+    drawHunter(P);
+
     for (let i = 0; i < eggs.length; i++) drawEgg(eggs[i], P);
     for (let i = 0; i < obstacles.length; i++) drawObstacle(obstacles[i], P);
 
     drawShadow();
     drawDino(P);
+    drawHunterNetLayer(P);
     drawParticles(P);
     ctx.restore();
 
@@ -2090,6 +2425,7 @@
             state, stateT, W, H, groundY, runnerX, runDistance, runTime, speed, score: getScore(), best, newBest,
             night, eggCount, bonusScore, nightLabel: el.mode.textContent, overShown, obstacleCount,
             dino: { alt: dino.alt, vy: dino.vy, grounded: dino.grounded, ducking: dino.ducking, dead: dino.dead },
+            hunter: { x: hunterDrawX(), alt: hunter.alt, vy: hunter.vy, grounded: hunter.grounded, pose: hunterPose(), netAngle: hunterNetAngle(hunterPose()) },
             input: { ...input },
             obstacles: obstacles.map((o) => ({ ...o })),
             eggs: eggs.map((e) => ({ x: e.x, y: e.y })),
