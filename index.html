@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dino Airship Escape</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172d31;font-family:Trebuchet MS,system-ui,sans-serif;user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:env(safe-area-inset-top) 0 auto 0;height:90px;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 18px;pointer-events:none;color:#fff;text-shadow:0 2px 3px #1a2432}
+.panel{background:rgba(18,48,50,.82);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 12px;backdrop-filter:blur(5px)}
+#title{font-weight:900;font-size:18px;letter-spacing:.5px}.sub{font-size:12px;color:#ffe09a;margin-top:2px}
+#meter{width:min(210px,32vw)}#meterText{font-size:12px;font-weight:900;display:flex;justify-content:space-between}.bar{height:10px;margin-top:6px;background:#102526;border-radius:8px;overflow:hidden}.fill{height:100%;width:0%;background:linear-gradient(90deg,#ffb12b,#ffd95d);transition:width .25s}
+#notice{position:fixed;left:50%;top:104px;transform:translateX(-50%);background:#173d3e;color:#fff;border:2px solid #6ed7b2;border-radius:14px;padding:9px 15px;font-weight:900;opacity:0;transition:.25s;pointer-events:none;text-align:center}
+#notice.show{opacity:1;top:112px}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(13,38,40,.2),rgba(13,38,40,.55));z-index:5}
+.card{text-align:center;color:white;width:min(520px,calc(100% - 32px));background:rgba(20,54,55,.94);border:3px solid #81cbb0;border-radius:24px;padding:26px 28px 24px;box-shadow:0 18px 50px #0d2425}
+.card h1{font-size:clamp(30px,6vw,52px);margin:0 0 6px;line-height:.95;text-shadow:0 4px #0d2c2d}.card p{font-size:16px;color:#daf7dc;line-height:1.45;margin:10px auto 18px;max-width:420px}.button{border:0;border-radius:999px;background:#ffc84a;color:#18363a;font-weight:1000;font-size:18px;padding:14px 24px;box-shadow:0 5px 0 #b66d24;cursor:pointer}.button:active{transform:translateY(4px);box-shadow:0 1px 0 #b66d24}
+.controls{position:fixed;z-index:4;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}.ctrl{width:68px;height:68px;border:3px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(20,70,68,.68);color:white;font-size:28px;font-weight:bold;pointer-events:auto;touch-action:none;box-shadow:0 5px 15px rgba(0,0,0,.18)}
+.ctrl:active,.ctrl.down{background:rgba(255,200,74,.85);color:#263d3b}.lefts{display:flex;gap:10px}.right{display:flex}.hidden{display:none!important}
+@media(max-height:560px){.card{padding:16px 20px}.card h1{font-size:34px}.card p{margin:6px auto 10px}.controls{bottom:8px}.ctrl{width:58px;height:58px}.panel{padding:5px 9px}}
+</style>
+</head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="panel"><div id="title">DINO ESCAPE</div><div class="sub">ZOO AIRSHIP WORKS</div></div><div class="panel" id="meter"><div id="meterText"><span>PARTS</span><b id="count">0 / 6</b></div><div class="bar"><div id="fill" class="fill"></div></div></div></div>
+<div id="notice">Find the missing parts!</div>
+<div id="overlay"><div class="card"><h1>DINO<br>AIRSHIP ESCAPE</h1><p>Steer the rickety sky machine, collect 6 golden parts, and reach the open sky.</p><button id="start" class="button">START ESCAPE</button></div></div>
+<div id="controls" class="controls hidden"><div class="lefts"><button class="ctrl" id="left" aria-label="Left">◀</button><button class="ctrl" id="right" aria-label="Right">▶</button></div><button class="ctrl" id="up" aria-label="Lift">▲</button></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,scale,last=0,started=false,won=false,parts=0,world=0,time=0;
+const keys={},ship={x:180,y:0,vx:0,vy:0,r:0,tilt:0}, player={};
+const goal={x:3500,y:230};
+let obstacles=[],collect=[],clouds=[];
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);if(!ship.y)ship.y=H*.58}
+addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}
+function init(){parts=0;world=0;won=false;ship.x=180;ship.y=H*.58;ship.vx=ship.vy=ship.r=ship.tilt=0;collect=[];obstacles=[];clouds=[];
+for(let i=0;i<6;i++)collect.push({x:520+i*500,y:rand(H*.28,H*.68),got:false});
+obstacles=[{x:900,y:H*.72,w:150,h:90,type:'fence'},{x:1500,y:145,w:110,h:95,type:'tree'},{x:2150,y:H*.68,w:170,h:100,type:'fence'},{x:2780,y:190,w:120,h:100,type:'tree'}];
+for(let i=0;i<15;i++)clouds.push({x:i*360+rand(-100,100),y:rand(70,H*.45),s:rand(.7,1.7)})}
+function groundAt(x){return H*.82}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawBg(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#74c9c5');g.addColorStop(.55,'#c9e6bd');g.addColorStop(1,'#7ea66c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+for(const c of clouds){let x=c.x-world*.55;if(x<-180)x+=5700;if(x>W+180)x-=5700;ctx.globalAlpha=.72;ctx.fillStyle='#f7f4d8';ctx.beginPath();ctx.arc(x,c.y,24*c.s,0,7);ctx.arc(x+28*c.s,c.y-10*c.s,31*c.s,0,7);ctx.arc(x+63*c.s,c.y,22*c.s,0,7);ctx.fill();ctx.globalAlpha=1}
+ctx.fillStyle='#6fa15c';ctx.fillRect(0,groundAt(0)-8,W,H-groundAt(0)+8);ctx.fillStyle='#91b96f';ctx.beginPath();ctx.moveTo(0,H*.68);for(let x=-50;x<W+100;x+=120){ctx.quadraticCurveTo(x+60,H*.58-Math.sin((x+world*.15)/160)*20,x+120,H*.68)}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ctx.fillStyle='#5c8651';for(let i=-1;i<20;i++){let x=i*95-(world*.18%95);ctx.fillRect(x,H*.68,9,groundAt(0)-H*.68);ctx.fillStyle='#638f53';ctx.beginPath();ctx.arc(x+4,H*.66,18,0,7);ctx.fill();ctx.fillStyle='#5c8651'}
+// zoo fence
+ctx.strokeStyle='#2d5a4f';ctx.lineWidth=7;ctx.beginPath();for(let x=-world*.2%120;x<W;x+=120){ctx.moveTo(x,H*.76);ctx.lineTo(x,H*.82)}ctx.stroke();ctx.beginPath();ctx.moveTo(0,H*.77);ctx.lineTo(W,H*.77);ctx.stroke();}
+function sx(v){return v-world}
+function drawPart(p){if(p.got)return;let x=sx(p.x);if(x<-50||x>W+50)return;ctx.save();ctx.translate(x,p.y+Math.sin(time*3+p.x)*7);ctx.rotate(time*1.5);ctx.fillStyle='#6d3d20';ctx.beginPath();ctx.moveTo(-16,-10);ctx.lineTo(16,-10);ctx.lineTo(22,10);ctx.lineTo(-22,10);ctx.closePath();ctx.fill();ctx.fillStyle='#ffc33d';ctx.fillRect(-10,-7,20,14);ctx.fillStyle='#fff1a0';ctx.fillRect(-5,-5,10,4);ctx.restore();ctx.strokeStyle='rgba(255,230,128,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,p.y,26+Math.sin(time*4)*3,0,7);ctx.stroke()}
+function drawObstacle(o){let x=sx(o.x);if(x<-150||x>W+150)return;if(o.type==='tree'){ctx.fillStyle='#715234';ctx.fillRect(x+45,groundAt(0)-o.h,22,o.h);ctx.fillStyle='#527d48';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+20+i*25,groundAt(0)-o.h-20+(i%2)*18,35,0,7);ctx.fill()}}else{ctx.fillStyle='#c7b58c';ctx.fillRect(x,groundAt(0)-o.h,o.w,o.h);ctx.fillStyle='#a88f64';ctx.fillRect(x+12,groundAt(0)-o.h+15,o.w-24,12);ctx.fillStyle='#8f7653';ctx.fillRect(x+30,groundAt(0)-o.h+45,14,55);ctx.fillRect(x+o.w-44,groundAt(0)-o.h+45,14,55)}}
+function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.tilt);ctx.fillStyle='rgba(45,63,55,.18)';ctx.beginPath();ctx.ellipse(0,58,95,13,0,0,7);ctx.fill();
+ctx.fillStyle='#e48a52';ctx.beginPath();ctx.ellipse(0,-25,105,54,0,0,7);ctx.fill();ctx.fillStyle='#ffd071';ctx.beginPath();ctx.ellipse(0,-31,88,44,0,0,7);ctx.fill();ctx.strokeStyle='#7f5938';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-78,-50);ctx.lineTo(78,-50);ctx.stroke();ctx.fillStyle='#7a4b32';ctx.fillRect(-55,-55,110,8);
+// basket
+ctx.fillStyle='#9e673b';ctx.beginPath();ctx.moveTo(-50,18);ctx.lineTo(50,18);ctx.lineTo(40,62);ctx.lineTo(-40,62);ctx.closePath();ctx.fill();ctx.strokeStyle='#603e29';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-48,18);ctx.lineTo(38,62);ctx.moveTo(48,18);ctx.lineTo(-38,62);ctx.stroke();
+// dinos in basket
+ctx.fillStyle='#58a65a';ctx.beginPath();ctx.ellipse(-12,8,26,18,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-29,-5,11,0,7);ctx.fill();ctx.fillStyle='#f3df97';ctx.fillRect(-34,-8,5,4);ctx.fillStyle='#58a65a';ctx.beginPath();ctx.arc(20,5,15,0,7);ctx.fill();ctx.fillStyle='#386d43';ctx.fillRect(-17,-8,12,5);
+// propeller
+ctx.strokeStyle='#6b4b35';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(48,35);ctx.lineTo(67,35);ctx.stroke();ctx.fillStyle='#5d3d2b';ctx.beginPath();ctx.ellipse(72,35,7,4,0,0,7);ctx.fill();ctx.save();ctx.translate(72,35);ctx.rotate(time*20);ctx.fillStyle='#e7b64d';ctx.beginPath();ctx.ellipse(0,0,29,5,0,0,7);ctx.fill();ctx.restore();ctx.restore()}
+function update(dt){if(!started||won)return;time+=dt;let lift=keys.ArrowUp||keys.w||keys[' ']||player.up;if(keys.ArrowLeft||keys.a||player.left)ship.vx-=230*dt;if(keys.ArrowRight||keys.d||player.right)ship.vx+=230*dt;if(lift)ship.vy-=420*dt;else ship.vy+=180*dt;ship.vx*=Math.pow(.08,dt);ship.vx=Math.max(-220,Math.min(240,ship.vx));ship.vy=Math.max(-270,Math.min(310,ship.vy));ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;ship.x=Math.max(100,Math.min(W*.72,ship.x));ship.y=Math.max(75,Math.min(groundAt(0)-55,ship.y));ship.tilt+=(ship.vx/5000-ship.tilt)*.08;world+=ship.vx*dt*.7;world=Math.max(0,world);ship.vx+=1;
+for(const p of collect){if(!p.got&&Math.abs(sx(p.x)-ship.x)<45&&Math.abs(p.y-ship.y)<65){p.got=true;parts++;document.getElementById('count').textContent=parts+' / 6';document.getElementById('fill').style.width=(parts/6*100)+'%';notice('Part secured! '+(6-parts)+' to go')}}
+for(const o of obstacles){let ox=sx(o.x),oy=groundAt(0)-o.h;if(ship.x+55>ox&&ship.x-55<ox+o.w&&ship.y+55>oy){ship.vx=-180;ship.vy=-120;ship.y-=25;notice('Bump! Keep flying!')}}
+if(world>=goal.x-(W*.3)){if(parts>=6)finish(true);else notice('Find '+(6-parts)+' more part'+(parts===5?'':'s')+' before the exit!')}}
+function notice(t){const n=document.getElementById('notice');n.textContent=t;n.classList.add('show');clearTimeout(notice.timer);notice.timer=setTimeout(()=>n.classList.remove('show'),1400)}
+function finish(win){won=true;const ov=document.getElementById('overlay'),c=ov.querySelector('.card');c.innerHTML=win?'<h1>FREEDOM!</h1><p>The dinos are soaring beyond the zoo walls. A glorious escape!</p><button class="button" onclick="location.reload()">FLY AGAIN</button>':'<h1>TRY AGAIN</h1><button class="button" onclick="location.reload()">RESTART</button>';ov.classList.remove('hidden')}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;drawBg();for(const o of obstacles)drawObstacle(o);for(const p of collect)drawPart(p);drawShip();update(dt);requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if([' ','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))e.prevent.preventDefault?.()});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
+for(const id of ['left','right','up']){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);player[id]=true;el.classList.add('down')});const off=e=>{player[id]=false;el.classList.remove('down')};el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off)}
+document.getElementById('start').onclick=()=>{init();started=true;document.getElementById('overlay').classList.add('hidden');document.getElementById('controls').classList.remove('hidden');notice('Find the 6 golden parts!')};init();requestAnimationFrame(loop);
+</script></body></html>
