@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#f4e8d4">
+  <title>Dino Run — Endless Desert Runner</title>
+  <meta name="description" content="Dino Run is a fast, playful pixel-art endless runner. Jump cacti, duck pterodactyls, collect golden eggs and chase the sunset.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B1235'/%3E%3Cpath d='M7 23h4v3H7zm14-15h3v4h-3zM12 8h9v6h2v5h-7v4h-3v-4h-4v-6h3z' fill='%23FFD45C'/%3E%3Ccircle cx='19' cy='11' r='1.2' fill='%231B1235'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/bungee-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Dino Run">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" shape-rendering="crispEdges" focusable="false">
+            <path fill="currentColor" d="M16 3h4v2h1v5h-3v2h-4v2h2v2h-2v3h-3v-3h-2v3H6v-3H4v-3h2v-2h2v-2h1V6h1V4h1v1h2V3h1v2h1V3z"/>
+            <rect x="18" y="5" width="2" height="2" fill="#FFD45C"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Dino Run</span>
+          <span class="brand-tag">Endless desert arcade</span>
+        </span>
+      </div>
+
+      <div class="top-actions">
+        <div class="best-chip" title="Your best score">
+          <span class="best-label">Best</span>
+          <strong id="bestTop">00000</strong>
+        </div>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false" title="Sound (M)">
+          <svg class="ico ico-sound-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+          </svg>
+          <svg class="ico ico-sound-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
+            <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>
+          </svg>
+        </button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">
+          <svg class="ico ico-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" fill="currentColor"/>
+            <rect x="14" y="5" width="4" height="14" fill="currentColor"/>
+          </svg>
+          <svg class="ico ico-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M8 5v14l11-7z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <section id="stage" class="stage" aria-label="Dino Run game arena" tabindex="-1">
+        <canvas id="game" width="480" height="270" aria-label="Pixel-art desert running game. Press Space to jump and Down arrow to duck."></canvas>
+        <div class="stage-vignette" aria-hidden="true"></div>
+
+        <!-- In-game HUD -->
+        <div id="hud" class="hud" aria-hidden="true">
+          <div class="hud-pill hud-score">
+            <span class="hud-label">Score</span>
+            <strong id="scoreValue">00000</strong>
+          </div>
+          <div class="hud-pill hud-mode">
+            <span class="mode-dot" id="modeDot"></span>
+            <span id="modeValue">Day 01</span>
+          </div>
+          <div class="hud-pill hud-best">
+            <span class="hud-label">Hi</span>
+            <strong id="bestValue">00000</strong>
+          </div>
+        </div>
+
+        <!-- Start screen -->
+        <div id="startScreen" class="overlay start-screen">
+          <div class="start-content">
+            <span class="eyebrow"><i class="eyebrow-dot"></i> Golden hour edition</span>
+            <h1 class="title" aria-label="Dino Run">
+              <span class="title-dino">Dino</span>
+              <span class="title-run">Run</span>
+            </h1>
+            <p class="lede">Outrun the cacti, duck the pterodactyls, and chase the sun across an endless desert.</p>
+            <div class="start-cta">
+              <button id="startBtn" class="btn btn-primary" type="button">
+                <span class="btn-play" aria-hidden="true">▶</span>
+                <span>Start run</span>
+                <kbd>Space</kbd>
+              </button>
+            </div>
+            <ul class="start-controls" aria-label="Controls">
+              <li><kbd class="kbd-arrow">↑</kbd><span>Jump</span></li>
+              <li><kbd class="kbd-arrow">↓</kbd><span>Duck</span></li>
+              <li><kbd>P</kbd><span>Pause</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Pause screen -->
+        <div id="pauseScreen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+          <div class="card pause-card">
+            <span class="card-kicker">Dust settled</span>
+            <h2 id="pauseTitle" class="card-title">Paused</h2>
+            <p class="card-copy">The desert will wait. Stretch those tiny arms.</p>
+            <div class="card-actions">
+              <button id="resumeBtn" class="btn btn-primary" type="button">
+                <span class="btn-play" aria-hidden="true">▶</span>
+                <span>Resume</span>
+                <kbd>P</kbd>
+              </button>
+              <button id="restartFromPauseBtn" class="btn btn-ghost" type="button">Restart</button>
+            </div>
+            <p class="card-foot"><kbd>Esc</kbd> resume <span>·</span> <kbd>M</kbd> sound</p>
+          </div>
+        </div>
+
+        <!-- Game over screen -->
+        <div id="overScreen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+          <div class="card over-card">
+            <div id="newBestFlag" class="ribbon hidden">★ New best ★</div>
+            <span class="card-kicker">Run complete</span>
+            <h2 id="overTitle" class="card-title">Wipeout!</h2>
+            <div class="final-score-wrap">
+              <span class="final-label">Score</span>
+              <strong id="finalScore" class="final-score">00000</strong>
+            </div>
+            <dl class="result-grid">
+              <div>
+                <dt>Best</dt>
+                <dd id="finalBest">00000</dd>
+              </div>
+              <div>
+                <dt>Eggs</dt>
+                <dd id="finalEggs">0</dd>
+              </div>
+              <div>
+                <dt>Distance</dt>
+                <dd id="finalDistance">0 m</dd>
+              </div>
+            </dl>
+            <div class="card-actions">
+              <button id="againBtn" class="btn btn-primary" type="button">
+                <span class="btn-play" aria-hidden="true">▶</span>
+                <span>Run again</span>
+                <kbd>Space</kbd>
+              </button>
+              <button id="menuBtn" class="btn btn-ghost" type="button">Menu</button>
+            </div>
+            <p class="card-foot"><kbd>R</kbd> quick restart <span>·</span> <kbd>M</kbd> sound</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Touch / compact control dock -->
+    <div class="touch-dock" id="touchDock" aria-label="Touch controls">
+      <button id="duckBtn" class="touch-btn touch-duck" type="button" aria-label="Duck">
+        <span class="touch-ico" aria-hidden="true">▼</span>
+        <span>Duck</span>
+      </button>
+      <button id="jumpBtn" class="touch-btn touch-jump" type="button" aria-label="Jump">
+        <span>Jump</span>
+        <span class="touch-ico" aria-hidden="true">▲</span>
+      </button>
+    </div>
+
+    <footer class="bottombar">
+      <p class="desktop-hints">
+        <span><kbd>Space</kbd> or <kbd class="kbd-arrow">↑</kbd> jump</span>
+        <span><kbd class="kbd-arrow">↓</kbd> duck</span>
+        <span><kbd>P</kbd> pause</span>
+        <span class="hint-hold">Hold jump to go higher</span>
+      </p>
+      <p class="desktop-tip"><i aria-hidden="true">◆</i> Golden eggs are worth 25 points</p>
+    </footer>
+  </div>
+
+  <noscript>
+    <div class="noscript">Dino Run needs JavaScript enabled to play. Please turn it on and reload.</div>
+  </noscript>
+  <script src="game.js"></script>
+</body>
+</html>

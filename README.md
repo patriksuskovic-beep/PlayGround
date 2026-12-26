@@ -1,4 +1,74 @@
-# PlayGround
+# Dino Run — Endless Desert Arcade
+
+A complete, dependency-free pixel-art endless runner that runs entirely in the browser. Outrun cacti, duck pterodactyls, scoop up golden eggs and chase the sun across an endless desert as day turns to starry night and back again.
+
+Everything on screen — the dino, the desert, the sun, particles and the synthesized chiptune sound effects — is generated in code. The only static assets are four small self-hosted webfont files.
+
+## Play
+
+The site is a static bundle: serve this folder over HTTP and open `index.html`. In this workspace the dev server is already wired up through `start.sh` on port `3000`.
+
+### Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Start / restart | `Space`, `Enter` (or the on-screen buttons) | Tap **Start run**, **Jump** or the stage |
+| Jump | `Space`, `↑`, `W` (hold for a higher jump) | **Jump** button or tap the stage; hold for a higher jump |
+| Duck / fast-fall | `↓`, `S` | **Duck** button; swipe down on the stage |
+| Pause / resume | `P`, `Esc` (`Enter` also resumes; header button works too) | Pause button in the header |
+| Quick restart | `R` | — (use **Restart** on the pause card) |
+| Mute / unmute | `M` or the speaker button | Speaker button |
+
+Tips:
+
+- A quick jump tap clears a single low cactus; hold the jump for full height.
+- Low birds (near the ground) need a jump, mid birds need a duck (or a well-timed full jump) and high birds can be ignored.
+- Pressing down while airborne slams the dino back to the ground, which is useful after hopping a cactus.
+- Golden eggs arc through the air worth **25 points each**. Score also builds with distance.
+
+## Features
+
+- **Endless, fair procedural runner** — cactus groups (single, double, triple and flowering), three pterodactyl altitudes and parabolic egg arcs, with a gentle speed ramp and a raised spawn timer after each egg arc. A simple input bot can survive indefinitely at top speed, so every pattern is clearable.
+- **Day / night cycle** — the desert, sky, sun/moon, clouds, ground and runner palettes cross-fade every ~6,200 px of distance (`Day 01`, `Night 01`, `Day 02`, …). The HUD pill shows the current phase.
+- **Juicy feedback** — dust bursts, landing puffs, egg sparkles, floating `+25` score pops, screen shake, score bumps and a wipeout tumble with a short beat before the game-over card appears.
+- **Persistent progress** — best score and sound preference live in `localStorage`, with graceful fallback if storage is unavailable. A “New best” ribbon appears when you beat your record.
+- **Responsive & touch-ready** — dedicated layouts for desktop, tablet, portrait phones, small phones and landscape phones. Touch buttons meet a comfortable tap size, the stage and controls respect `env(safe-area-inset-*)`, and browser scroll / zoom / context-menu gestures are suppressed on the playfield.
+- **Accessible by default** — semantic buttons with labels and pressed states, visible focus outlines, focus moved to the primary action on pause / game over, `aria-hidden` on decorative overlays, and a `prefers-reduced-motion` mode that removes shake and animations.
+- **Zero runtime dependencies** — no frameworks, no build step, no network requests. Game art is drawn on a low-resolution canvas (around 240–600 × 270 logical pixels) and nearest-neighbour scaled; static sky, mesa and ground layers are cached offscreen for speed.
+
+## Project layout
+
+```
+index.html          Page shell, HUD, overlays, touch dock
+styles.css          Theme, responsive layout, safe-area and reduced-motion rules
+game.js             Canvas renderer, physics, spawning, audio, input, persistence
+assets/fonts/       Self-hosted woff2 webfonts (Bungee, Silkscreen, Space Grotesk)
+screenshots/        Local visual-check captures (git-ignored)
+start.sh            Static dev server entry point (workspace runtime)
+```
+
+### Debug hook
+
+Appending `?debug=1` to the URL exposes a small `window.__dino` helper used by the automated checks (`snapshot`, `skip(seconds)`, `clear()`, `setTimer(seconds)`, `addCactus()`, `addBird()`, `addEggArc()`, jump/duck helpers). It is completely inactive on normal URLs.
+
+## Tech notes
+
+- **Rendering**: one `<canvas>` (`#game`), `image-rendering: pixelated`, logical resolution computed from the stage size so the runner stays readable in both portrait and landscape. Offscreen caches are rebuilt when the palette, size or night blend changes.
+- **Loop**: `requestAnimationFrame` with fixed 1/60 s simulation substeps (capped at 9 per frame), so slow frames do not slow the game clock or let obstacles tunnel.
+- **Audio**: Web Audio oscillators/noise for jump, land, duck, egg pickup, milestone chime, pause and crash — no audio files to download. The context is created lazily on the first user gesture so autoplay policies are respected.
+- **Fonts**: Bungee, Silkscreen and Space Grotesk are self-hosted from `assets/fonts/` under the SIL Open Font License.
+
+## Automated checks used during development
+
+The following local-only scripts (not part of the shipped site) were used against the running server:
+
+- mechanics regression: jump heights, cactus / bird hitboxes, egg arc bonus, night cycle labels, pause freeze, game-over UI, restart and mute;
+- touch suite: tap-to-start, hold-to-jump, short hop, duck hold, stage tap / swipe, multi-touch fast-fall, header pause / resume, pause-card restart, game-over / menu dock states;
+- persistence: best score and sound preference across reloads, new-best ribbon logic, corrupt-storage fallback;
+- soak bot: six 150-second simulated runs at maximum speed with no failures;
+- visual passes via Playwright screenshots at desktop, tablet, portrait / landscape phone sizes.
+
+---
 
 <!-- omgithub:readme:start -->
 ## 🚀 Build, play, and remix with OMGithub
