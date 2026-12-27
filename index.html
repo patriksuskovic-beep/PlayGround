@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081514">
+  <meta name="description" content="Saurian Empires — a Total War style dinosaur campaign of conquest, diplomacy and real-time battles across the Sundered Continent.">
+  <title>Saurian Empires — Age of the Sundered Sea</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f1c'/%3E%3Cpath d='M12 40c2-10 10-16 20-16l5-12 6 9 8-8 2 15c5 4 7 9 7 15l-9 2-4 8-9-5-7 5-6-8-8-1z' fill='%23e9bf78'/%3E%3Ccircle cx='36' cy='32' r='2.6' fill='%230b1f1c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="title-mode">
+  <!-- Animated campaign map sits behind the title and campaign screens -->
+  <canvas id="campaign-map" aria-label="Campaign map of the Sundered Continent"></canvas>
+
+  <!-- Title / faction select -->
+  <section id="title-screen" class="title-screen">
+    <div class="title-scrim" aria-hidden="true"></div>
+    <div class="title-wrap">
+      <header class="title-head">
+        <div class="title-kicker"><span class="rule"></span>Age of the Sundered Sea<span class="rule"></span></div>
+        <h1 class="game-title"><span class="gt-saurian">Saurian</span><span class="gt-empires">Empires</span></h1>
+        <p class="title-tagline">Three empires. One lost continent. <em>Total war, written in tooth and claw.</em></p>
+      </header>
+      <div id="faction-select" class="faction-select" role="radiogroup" aria-label="Choose your empire"></div>
+      <div class="title-actions">
+        <button id="btn-play" class="btn btn-primary btn-xl" type="button">Play</button>
+        <button id="btn-continue" class="btn btn-ghost btn-lg hidden" type="button">Continue Campaign</button>
+        <button id="btn-title-help" class="btn btn-ghost btn-lg" type="button">How to Play</button>
+      </div>
+      <p id="title-foot" class="title-foot">Choose an empire, then press Play.</p>
+    </div>
+    <div class="title-credit">A single-player campaign of the Long Drought · Saves automatically in this browser</div>
+  </section>
+
+  <!-- Campaign interface -->
+  <div id="campaign-ui" class="campaign-ui hidden">
+    <header id="top-bar" class="top-bar" aria-label="Empire overview"></header>
+    <div id="ai-banner" class="ai-banner hidden" role="status" aria-live="polite">
+      <span class="ai-spinner" aria-hidden="true"></span>
+      <span id="ai-text"></span>
+    </div>
+    <div id="map-zoom" class="map-zoom" role="group" aria-label="Map zoom">
+      <button class="mz-btn" type="button" data-action="map-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button class="mz-btn mz-fit" type="button" data-action="map-fit" aria-label="Show the whole continent" title="Show the whole continent">⤢</button>
+      <button class="mz-btn" type="button" data-action="map-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+    </div>
+    <aside id="side-panel" class="side-panel" aria-label="Province and army command">
+      <div id="sheet-toggle" class="sheet-handle" role="button" tabindex="0" aria-label="Expand or collapse the command panel">
+        <span class="sheet-grip" aria-hidden="true"></span>
+        <span class="sheet-peek" id="sheet-peek">Command</span>
+        <span class="sheet-chev" id="sheet-chev" aria-hidden="true"></span>
+      </div>
+      <div id="panel-scroll" class="panel-scroll"></div>
+      <div class="panel-foot">
+        <div class="foot-info">
+          <span class="foot-eyebrow" id="foot-eyebrow">TURN 1</span>
+          <b id="foot-title">Command</b>
+        </div>
+        <button class="btn btn-primary btn-end" id="btn-end-turn" data-action="end-turn" type="button">
+          <span class="be-main">End Turn</span>
+          <span class="be-sub" id="btn-end-sub">The rivals move next</span>
+        </button>
+      </div>
+    </aside>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </div>
+
+  <!-- Real-time battle -->
+  <section id="battle-screen" class="battle-screen hidden" aria-label="Battle">
+    <canvas id="battle-canvas" aria-label="Battlefield"></canvas>
+
+    <div class="battle-top">
+      <div class="bt-army bt-player">
+        <div id="b-player-crest" class="bt-crest">V</div>
+        <div class="bt-army-text">
+          <b id="b-player-name"></b>
+          <span id="b-player-sub"></span>
+          <span id="b-player-count" class="bt-count"></span>
+        </div>
+      </div>
+      <div class="bt-center">
+        <div id="battle-title" class="bt-title">BATTLE</div>
+        <div class="bt-bars">
+          <div class="bt-bar"><i id="b-player-bar" class="bt-bar-fill player"></i></div>
+          <div class="bt-bar"><i id="b-enemy-bar" class="bt-bar-fill enemy"></i></div>
+        </div>
+        <div class="bt-morale" title="Army morale">
+          <span class="bt-m-label">MORALE</span>
+          <span class="bt-m-track"><i id="b-player-morale" class="bt-m-fill player"></i></span>
+          <span class="bt-m-track"><i id="b-enemy-morale" class="bt-m-fill enemy"></i></span>
+        </div>
+      </div>
+      <div class="bt-army bt-enemy">
+        <div class="bt-army-text">
+          <b id="b-enemy-name"></b>
+          <span id="b-enemy-sub"></span>
+          <span id="b-enemy-count" class="bt-count"></span>
+        </div>
+        <div id="b-enemy-crest" class="bt-crest">A</div>
+      </div>
+    </div>
+
+    <div id="battle-briefing" class="battle-briefing"></div>
+
+    <div id="battle-banner" class="battle-banner hidden" aria-hidden="true">
+      <div id="b-banner-sub" class="bb-sub"></div>
+      <div id="b-banner-title" class="bb-title"></div>
+    </div>
+
+    <div id="battle-pause-flag" class="battle-pause-flag hidden">PAUSED<span>Press Space to resume</span></div>
+    <div id="battle-hint" class="battle-hint"><span id="b-hint"></span></div>
+
+    <div id="selected-panel" class="selected-panel"></div>
+    <div id="unit-tray" class="unit-tray" aria-label="Your regiments"></div>
+
+    <div id="battle-controls" class="battle-controls">
+      <button id="b-pause-btn" class="b-ctrl" type="button">❚❚ Pause</button>
+      <button id="b-speed-btn" class="b-ctrl b-speed" type="button" title="Battle speed">1×</button>
+      <button id="b-select-all" class="b-ctrl" type="button">Select All</button>
+      <button id="b-ability-btn" class="b-ctrl b-ability" type="button">Q · Special Ability</button>
+      <button id="b-retreat-btn" class="b-ctrl b-retreat" type="button">Retreat</button>
+    </div>
+
+    <div id="battle-end" class="battle-end hidden">
+      <div class="be-card">
+        <div id="b-end-content"></div>
+        <button id="b-continue-btn" class="btn btn-primary btn-lg" type="button">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toasts-global" class="toasts toasts-global" aria-live="polite"></div>
+  <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+
+  <noscript>
+    <div class="noscript">Saurian Empires needs JavaScript to render its campaign map and battles.</div>
+  </noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
