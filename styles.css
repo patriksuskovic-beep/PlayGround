@@ -767,12 +767,12 @@ kbd.kbd-arrow {
 
 .den-overlay { z-index: 9; padding: 18px; }
 .den-card {
-  width: min(820px, 100%);
+  width: min(980px, 100%);
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 22px 20px;
+  gap: 12px;
+  padding: 18px 22px 18px;
   text-align: left;
   overflow: hidden;
 }
@@ -844,11 +844,53 @@ kbd.kbd-arrow {
   transition: width .35s ease;
 }
 
+.den-tabs { display: flex; gap: 8px; flex: 0 0 auto; }
+.den-tab {
+  flex: 1 1 0;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 rgba(27, 18, 53, .45);
+  transition: transform .1s ease, box-shadow .1s ease, background-color .12s ease, color .12s ease;
+}
+.den-tab:hover { background: #fff9ec; color: var(--ink); transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink); }
+.den-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.den-tab.is-active { color: var(--ink); background: var(--sun); box-shadow: 0 3px 0 var(--ink); }
+.den-tab-count {
+  padding: 2px 5px 1px;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.den-tab.is-active .den-tab-count { background: var(--cream); }
+
 .den-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 10px;
+  flex: 1 1 auto;
   min-height: 0;
+  max-height: min(54vh, 480px);
   margin: -3px -5px -5px -3px;
   padding: 3px 5px 5px 3px;
   overflow-y: auto;
@@ -961,16 +1003,16 @@ kbd.kbd-arrow {
 .den-name {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
-  letter-spacing: .015em;
+  letter-spacing: .01em;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .den-swatches { display: inline-flex; flex: 0 0 auto; gap: 2px; }
-.den-swatches i { width: 8px; height: 8px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.den-swatches i { width: 7px; height: 7px; border: 1.5px solid var(--ink); border-radius: 50%; }
 .den-status {
   font-family: var(--font-pixel);
   font-size: 8px;
@@ -1094,6 +1136,12 @@ kbd.kbd-arrow {
   .bottombar { display: none; }
 }
 
+/* Tablet-width den: four columns keep longer colourway names legible. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .den-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .den-name { font-size: 13px; }
+}
+
 /* Keyboard hints only make sense with a keyboard. */
 @media (max-width: 720px), (pointer: coarse) {
   .start-controls,
@@ -1185,25 +1233,30 @@ kbd.kbd-arrow {
   .over-card .card-actions .btn-ghost { min-width: 0; width: 100%; }
   .card-foot { margin-top: 13px; font-size: 7.5px; gap: 5px; }
 
-  /* Den fits all eight runners on a phone without scrolling */
+  /* Den: scrollable roster with three columns on phones */
   .den-overlay { padding: 10px; }
-  .den-card { width: min(380px, 100%); padding: 15px 13px 14px; gap: 10px; border-radius: 18px; }
+  .den-card { width: min(400px, 100%); padding: 13px 11px 12px; gap: 8px; border-radius: 18px; }
   .den-head { gap: 8px; }
-  .den-head-copy { gap: 4px; }
-  .den-title { font-size: 25px; }
-  .den-sub { font-size: 11.5px; line-height: 1.35; }
-  .den-close { width: 34px; height: 34px; border-width: 2px; border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
+  .den-head-copy { gap: 3px; }
+  .den-title { font-size: 24px; }
+  .den-sub { font-size: 10.5px; line-height: 1.32; }
+  .den-close { width: 32px; height: 32px; border-width: 2px; border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
   .den-close svg { width: 14px; height: 14px; }
-  .den-progress { padding: 7px 9px 8px; gap: 5px; border-width: 2px; border-radius: 10px; }
-  .den-progress-row { font-size: 7px; gap: 2px 8px; letter-spacing: .03em; }
-  .den-bar { height: 10px; border-radius: 5px; }
-  .den-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: -2px -3px -3px -2px; padding: 2px 3px 3px 2px; }
+  .den-progress { padding: 6px 8px 7px; gap: 4px; border-width: 2px; border-radius: 10px; }
+  .den-progress-row { font-size: 6.5px; gap: 2px 8px; letter-spacing: .025em; }
+  .den-bar { height: 9px; border-radius: 5px; }
+  .den-tabs { gap: 5px; }
+  .den-tab { min-height: 31px; padding: 0 3px; gap: 3px; font-size: 7px; letter-spacing: 0; border-width: 2px; border-radius: 8px; box-shadow: 0 2px 0 rgba(27, 18, 53, .45); }
+  .den-tab:hover { transform: none; box-shadow: 0 2px 0 var(--ink); }
+  .den-tab.is-active { box-shadow: 0 2px 0 var(--ink); }
+  .den-tab-count { padding: 1.5px 3px 1px; font-size: 6px; border-width: 1.5px; }
+  .den-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; max-height: min(48vh, 340px); margin: -2px -3px -3px -2px; padding: 2px 3px 3px 2px; }
   .den-item { border-width: 2px; border-radius: 11px; box-shadow: 0 3px 0 var(--ink); }
   .den-item:hover { transform: none; box-shadow: 0 3px 0 var(--ink); }
-  .den-preview { height: 68px; border-bottom-width: 2px; }
-  .den-meta { padding: 6px 4px 6px; gap: 4px; align-items: center; }
+  .den-preview { height: 66px; border-bottom-width: 2px; }
+  .den-meta { padding: 5px 4px 6px; gap: 3px; align-items: center; }
   .den-name-row { justify-content: center; width: 100%; }
-  .den-name { font-size: 11px; text-align: center; }
+  .den-name { font-size: 9px; text-align: center; }
   .den-swatches { display: none; }
   .den-status { font-size: 6.5px; letter-spacing: .02em; text-align: center; }
   .den-check { top: 4px; right: 4px; width: 18px; height: 18px; font-size: 9px; border-width: 1.5px; }
@@ -1223,13 +1276,15 @@ kbd.kbd-arrow {
   .title { font-size: 50px; }
 }
 
-/* Very narrow phones: give the four-column den roster a little more room so
-   even "Riptide" and "Classic" fit without ellipsis. */
+/* Very narrow phones: keep three-column den cards readable without ellipsis. */
 @media (max-width: 350px) {
-  .den-card { padding-left: 9px; padding-right: 9px; }
+  .den-card { padding-left: 8px; padding-right: 8px; }
   .den-grid { gap: 5px; }
+  .den-tabs { gap: 4px; }
+  .den-tab { font-size: 6.5px; gap: 2px; padding: 0 2px; }
+  .den-tab-count { font-size: 5.5px; padding: 1px 2px; }
   .den-meta { padding-left: 2px; padding-right: 2px; }
-  .den-name { font-size: 9.5px; letter-spacing: 0; }
+  .den-name { font-size: 8.5px; letter-spacing: 0; }
   .den-status { font-size: 6px; letter-spacing: 0; }
   .den-check { top: 3px; right: 3px; width: 16px; height: 16px; font-size: 8px; }
   .den-new { top: 3px; left: 3px; padding: 2px 3px; font-size: 5.5px; }
@@ -1310,9 +1365,12 @@ kbd.kbd-arrow {
   .den-progress { padding: 5px 8px; gap: 3px; }
   .den-progress-row { font-size: 7px; }
   .den-bar { height: 9px; }
-  .den-grid { gap: 6px; }
+  .den-tabs { gap: 6px; }
+  .den-tab { min-height: 30px; font-size: 7.5px; }
+  .den-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-height: none; }
   .den-preview { height: 50px; }
   .den-meta { padding: 4px 3px 5px; gap: 2px; }
+  .den-name { font-size: 9px; }
   .den-status { font-size: 6px; }
   .den-check { top: 3px; right: 3px; width: 16px; height: 16px; font-size: 8px; }
   .den-new { top: 3px; left: 3px; padding: 2px 3px; font-size: 5.5px; }
