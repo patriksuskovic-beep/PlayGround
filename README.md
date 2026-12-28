@@ -43,13 +43,14 @@ Or run `./start.sh` if you use the bundled OMGithub runtime.
   - **Ashfang Dominion** (Hard) — melee frenzy, cheap recruits, starts at war with everyone.
   - **Skytalon Imperium** (Normal) — flying legions, extra campaign movement, stronger ranged units.
 - **Turn-based campaign** — 18 illustrated provinces, army movement, mustering, recruiting, upgradeable hatcheries, walls and markets, economy, diplomacy (war, peace, pacts, tribute), an aggressive AI and victory/defeat conditions (hold 12 provinces).
+- **General-led armies** — each empire's starting hosts are commanded by powerful crowned Generals with elite stats, command auras and battlefield abilities. Generals appear as map units; click a General (or its host) to open the army panel and recruit regiments. Generals fight alongside their regiments in tactical battles.
 - **Real-time tactical battles (or auto-resolve)** — deploy and command multiple regiments, box-select and issue move/attack orders, trigger special abilities, manage morale, pause and change speed, or retreat.
 - **Quality-of-life** — local autosave and manual save/continue, campaign chronicle, in-game help, mute toggle, and a responsive touch interface with zoomable/pannable map and mobile battle HUD.
 - **Procedural presentation** — canvas-drawn dinosaurs and portraits, parchment-style campaign map, themed battlefields, and Web Audio synthesized sound effects.
 
 ## Controls
 
-- **Campaign:** click/tap a province or army to select it. With a host selected, click a highlighted neighbour to march or attack. Use **+ / ⤢ / −** to zoom and fit the map; drag to pan when zoomed; pinch or mouse-wheel to zoom. `Esc` closes dialogs / collapses the mobile command sheet.
+- **Campaign:** click/tap a province, a General, or an army token to select it. Clicking a crowned General opens its army panel so you can recruit regiments. With a host selected, click a highlighted neighbour to march or attack. Use **+ / ⤢ / −** to zoom and fit the map; drag to pan when zoomed; pinch or mouse-wheel to zoom. `Esc` closes dialogs / collapses the mobile command sheet.
 - **Battles:** click or tap a regiment, then click ground to march or an enemy to charge. Drag to box-select; `Tab` cycles regiments and `1`–`9` pick one. `E` selects all, `Q` triggers the special ability, `Space` pauses, and the **Retreat** button withdraws (press twice to confirm). On touch screens: tap a regiment, then tap the field or an enemy.
 - **Shortcuts:** `D` diplomacy, `C` chronicle, `H` help, `M` mute.
 

@@ -43,6 +43,8 @@ export function createCampaign(playerFaction) {
         name: a.name,
         regionId: a.regionId,
         moves: 1 + FACTIONS[fid].moveBonus,
+        general: a.general || null,
+        generalHp: a.general ? 100 : 0,
         units: a.units.map(type => ({ type, hp: 100 })),
       })
     }
@@ -101,6 +103,15 @@ export function loadGame() {
     const data = JSON.parse(raw)
     if (!data || data.version !== SAVE_VERSION || !FACTIONS[data.playerFaction]) return null
     if (!data.regions || !data.armies || !data.relations) return null
+    // Normalize general fields so saves from earlier builds keep working.
+    for (const army of data.armies) {
+      if (army.general) {
+        if (!UNITS[army.general]?.general) { army.general = null; army.generalHp = 0 }
+        else if (army.generalHp == null) army.generalHp = 100
+      } else if (army.generalHp == null) {
+        army.generalHp = 0
+      }
+    }
     return data
   } catch { return null }
 }
@@ -192,8 +203,23 @@ export function regionDefenseBonus(state, regionId) {
   return (REGION_MAP[regionId].defBonus || 0) + 0.06 * (rs.buildings.walls || 0)
 }
 
+export function armyGeneralDef(army) {
+  if (!army?.general) return null
+  const def = UNITS[army.general]
+  return def?.general ? def : null
+}
+
+export function armyGeneralHp(army) {
+  if (!army?.general || !UNITS[army.general]?.general) return 0
+  return clamp(army.generalHp ?? 100, 0, 100)
+}
+
 export function unitUpkeep(u) { return UNITS[u.type].upkeep }
-export function getArmyUpkeep(army) { return army.units.reduce((s, u) => s + unitUpkeep(u), 0) }
+export function getArmyUpkeep(army) {
+  const g = armyGeneralDef(army)
+  const generalUpkeep = g && armyGeneralHp(army) >= 10 ? g.upkeep : 0
+  return army.units.reduce((s, u) => s + unitUpkeep(u), 0) + generalUpkeep
+}
 
 export function getFactionIncome(state, factionId) {
   if (factionId === 'wild') return { gross: 0, upkeep: 0, net: 0 }
@@ -237,7 +263,9 @@ export function unitPower(u) {
 }
 
 export function getArmyPower(army) {
-  return Math.round(army.units.reduce((s, u) => s + unitPower(u), 0))
+  const g = armyGeneralDef(army)
+  const gp = g ? g.power * clamp(armyGeneralHp(army), 0, 100) / 100 : 0
+  return Math.round(army.units.reduce((s, u) => s + unitPower(u), 0) + gp)
 }
 
 export function getArmiesAt(state, regionId, factionId = null) {
@@ -339,6 +367,7 @@ export function healArmies(state, factionId, amount = 18) {
     if (a.faction !== factionId) continue
     if (state.regions[a.regionId]?.owner === factionId) {
       for (const u of a.units) u.hp = Math.min(100, u.hp + amount)
+      if (armyGeneralDef(a)) a.generalHp = Math.min(100, armyGeneralHp(a) + amount)
     }
   }
 }
@@ -353,7 +382,26 @@ export function resetMoves(state, factionId) {
 export function cleanupArmies(state) {
   for (const a of state.armies) {
     a.units = a.units.filter(u => u.hp >= 10)
+    if (a.general) {
+      const gdef = UNITS[a.general]
+      if (!gdef?.general || armyGeneralHp(a) < 10) {
+        if (gdef?.general && a.faction === state.playerFaction) addLog(state, `${gdef.name} has fallen in battle.`, 'defeat')
+        a.general = null
+        a.generalHp = 0
+      } else if (a.generalHp == null) {
+        a.generalHp = armyGeneralHp(a)
+      }
+    }
     if (a.units.length) delete a.emptyHost
+  }
+  // A host wiped out in battle takes its general with it.
+  for (const a of state.armies) {
+    if (a.units.length === 0 && !a.emptyHost && a.general) {
+      const gdef = UNITS[a.general]
+      if (gdef?.general && a.faction === state.playerFaction) addLog(state, `${gdef.name} has fallen with the host.`, 'defeat')
+      a.general = null
+      a.generalHp = 0
+    }
   }
   // Freshly mustered hosts stay on the map (awaiting recruits) while their province is held.
   state.armies = state.armies.filter(a =>
@@ -435,6 +483,22 @@ function makeRosterEntry(key, unit, opts) {
   return { key, type: unit.type, hp: clamp(Math.round(unit.hp), 0, 100), ...opts }
 }
 
+function hasBattleGeneral(army) {
+  return !!armyGeneralDef(army) && armyGeneralHp(army) >= 10
+}
+
+function makeGeneralRosterEntry(key, army) {
+  return {
+    key,
+    type: army.general,
+    hp: clamp(Math.round(armyGeneralHp(army)), 0, 100),
+    armyId: army.id,
+    unitIndex: -1,
+    origin: 'army',
+    general: true,
+  }
+}
+
 export function rosterPower(roster) {
   return roster.reduce((s, u) => s + UNITS[u.type].power * u.hp / 100, 0)
 }
@@ -445,11 +509,12 @@ function collectDefenseRoster(state, regionId, factionId) {
   if (factionId !== 'wild') {
     // Stationed field armies first, then the settlement garrison.
     for (const army of getArmiesAt(state, regionId, factionId)) {
+      if (roster.length >= MAX_BATTLE_UNITS) break
+      if (hasBattleGeneral(army)) roster.push(makeGeneralRosterEntry('d' + n++, army))
       for (let i = 0; i < army.units.length; i++) {
         if (roster.length >= MAX_BATTLE_UNITS) break
         roster.push(makeRosterEntry('d' + n++, army.units[i], { armyId: army.id, unitIndex: i, origin: 'army' }))
       }
-      if (roster.length >= MAX_BATTLE_UNITS) break
     }
   }
   if (roster.length < MAX_BATTLE_UNITS) {
@@ -462,8 +527,16 @@ function collectDefenseRoster(state, regionId, factionId) {
 }
 
 function collectAttackRoster(army) {
-  return army.units.slice(0, MAX_BATTLE_UNITS).map((u, i) =>
-    makeRosterEntry('a' + i, u, { armyId: army.id, unitIndex: i, origin: 'army' }))
+  const roster = []
+  let n = 0
+  if (hasBattleGeneral(army) && roster.length < MAX_BATTLE_UNITS) {
+    roster.push(makeGeneralRosterEntry('a' + n++, army))
+  }
+  const room = MAX_BATTLE_UNITS - roster.length
+  army.units.slice(0, Math.max(0, room)).forEach((u, i) => {
+    roster.push(makeRosterEntry('a' + n++, u, { armyId: army.id, unitIndex: i, origin: 'army' }))
+  })
+  return roster
 }
 
 function defenderNameFor(state, regionId, factionId) {
@@ -585,6 +658,9 @@ function applyArmyUpdates(state, updates) {
   for (const [armyId, map] of updates) {
     const army = state.armies.find(a => a.id === armyId)
     if (!army) continue
+    for (const [idx, hp] of map) {
+      if (idx === -1 && armyGeneralDef(army)) army.generalHp = hp >= 10 ? hp : 0
+    }
     army.units = army.units.map((u, i) => {
       if (!map.has(i)) return u
       return { ...u, hp: map.get(i) }

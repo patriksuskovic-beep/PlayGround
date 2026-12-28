@@ -615,7 +615,9 @@ const DRAWERS = {
  * The caller is responsible for ground shadows and hit flashes.
  */
 export function drawDino(ctx, type, x, y, dir, size, t, phase = 0, opts = {}) {
-  const drawer = DRAWERS[type] || drawRaptor
+  const meta = UNITS[type]
+  const artType = meta?.art || type
+  const drawer = DRAWERS[artType] || DRAWERS[type] || drawRaptor
   const pal = opts.pal || PALETTES.verdant
   ctx.save()
   ctx.translate(x, y)
@@ -624,6 +626,32 @@ export function drawDino(ctx, type, x, y, dir, size, t, phase = 0, opts = {}) {
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   drawer(ctx, pal, t, phase, opts.moving ? 1 : 0, opts.attacking ? 1 : 0)
+  if (meta?.general) drawGeneralCrown(ctx, meta.crown || [0, -30])
+  ctx.restore()
+}
+
+function drawGeneralCrown(ctx, [cx, cy]) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.shadowColor = 'rgba(255, 214, 120, 0.95)'
+  ctx.shadowBlur = 5
+  ctx.beginPath()
+  ctx.moveTo(-6.4, 2.4)
+  ctx.lineTo(-7.4, -5.4)
+  ctx.lineTo(-3.5, -2.7)
+  ctx.lineTo(0, -8)
+  ctx.lineTo(3.5, -2.7)
+  ctx.lineTo(7.4, -5.4)
+  ctx.lineTo(6.4, 2.4)
+  ctx.closePath()
+  ctx.fillStyle = '#ffd873'
+  ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = 'rgba(62, 34, 8, 0.9)'
+  ctx.lineWidth = 1.1
+  ctx.stroke()
+  ctx.fillStyle = '#e3583e'
+  ctx.beginPath(); ctx.arc(0, -1.1, 1.35, 0, Math.PI * 2); ctx.fill()
   ctx.restore()
 }
 
@@ -661,8 +689,10 @@ export function dinoPortrait(type, factionId, opts = {}) {
   cv.width = w; cv.height = h
   const ctx = cv.getContext('2d')
   const pal = paletteFor(factionId)
-  const scale = (PORTRAIT_SCALE[type] || 0.85) * (h / 92)
-  const flying = type === 'ptera' || type === 'quetzal'
+  const meta = UNITS[type] || {}
+  const artType = meta.art || type
+  const scale = (PORTRAIT_SCALE[artType] || 0.85) * (h / 92)
+  const flying = !!meta.flying || artType === 'ptera' || artType === 'quetzal'
   const x = w * 0.5 - (flying ? 8 * scale : 0)
   const y = h * (flying ? 0.52 : 0.6)
   drawDino(ctx, type, x, y, 1, scale, 0, 0, { pal, moving: false })

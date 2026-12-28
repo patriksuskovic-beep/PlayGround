@@ -86,7 +86,8 @@ export class CampaignMap {
     this.ctx = canvas.getContext('2d')
     this.opts = opts // { getInset, onRegionClick, onRegionRightClick, onHover }
     this.state = null
-    this.ui = { selectedRegionId: null, selectedArmyId: null, moveTargets: null, hoverRegionId: null, pulse: 0 }
+    this.ui = { selectedRegionId: null, selectedArmyId: null, moveTargets: null, hoverRegionId: null, hoverArmyId: null, pulse: 0 }
+    this.armyHits = []
     this.decor = makeDecor()
     this.dpr = 1
     this.scale = 1
@@ -243,6 +244,15 @@ export class CampaignMap {
   w2s(x, y) { return [this.ox + x * this.scale, this.oy + y * this.scale] }
   s2w(x, y) { return [(x - this.ox) / this.scale, (y - this.oy) / this.scale] }
 
+  armyAt(sx, sy, pad = 0) {
+    let best = null, bestD = Infinity
+    for (const h of this.armyHits) {
+      const d = Math.hypot(sx - h.x, sy - h.y)
+      if (d <= h.r + pad && d < bestD) { bestD = d; best = h }
+    }
+    return best
+  }
+
   bindInput() {
     const c = this.canvas
     const handlers = []
@@ -288,15 +298,18 @@ export class CampaignMap {
           return
         }
       }
+      const hit = this.armyAt(sx, sy, e.pointerType === 'touch' ? 8 : 3)
       const [wx, wy] = this.s2w(sx, sy)
-      const reg = regionAt(wx, wy)
+      const reg = hit ? { id: hit.regionId } : regionAt(wx, wy)
       const id = reg ? reg.id : null
+      const hitId = hit ? hit.armyId : null
+      if (hitId !== this.ui.hoverArmyId) this.ui.hoverArmyId = hitId
       if (id !== this.ui.hoverRegionId) {
         this.ui.hoverRegionId = id
         if (!this.dragStart?.moved) c.style.cursor = id ? 'pointer' : 'default'
       }
     })
-    on('pointerleave', () => { this.ui.hoverRegionId = null; c.style.cursor = 'default' })
+    on('pointerleave', () => { this.ui.hoverRegionId = null; this.ui.hoverArmyId = null; c.style.cursor = 'default' })
     on('pointerdown', e => {
       if (e.button === 2) return
       pointers.set(e.pointerId, coords(e))
@@ -328,6 +341,12 @@ export class CampaignMap {
       if (!d || e.button === 2 || e.type === 'pointercancel') return
       const [sx, sy] = coords(e)
       if (d.moved || Math.hypot(sx - d[0], sy - d[1]) > 10) return
+      const hit = this.armyAt(sx, sy, e.pointerType === 'touch' ? 9 : 4)
+      if (hit && this.opts.onArmyClick) {
+        this.ui.hoverArmyId = null
+        this.opts.onArmyClick(hit.armyId, hit.regionId)
+        return
+      }
       const [wx, wy] = this.s2w(sx, sy)
       const reg = regionAt(wx, wy)
       if (reg) this.opts.onRegionClick?.(reg.id)
@@ -826,6 +845,7 @@ export class CampaignMap {
   drawSymbols(ctx, state, ui, t, pulse) {
     const s = this.scale
     const compact = s < 0.50
+    this.armyHits = []
     const player = state.playerFaction
     const armyGroups = new Map()
     for (const a of state.armies) {
@@ -920,9 +940,22 @@ export class CampaignMap {
         const ax = cx + (compact ? (-R - 2) : (-R - 24 - (i > 0 ? 30 : 0)))
         const ay = cy - R2 - 9 - (compact ? 0 : 4) + bob + (i > 1 ? 28 : 0)
         if (compact && i > 0) return // declutter on phones: one host per province
+        const gdef = army.general ? UNITS[army.general] : null
+        const hasGen = !!gdef?.general && (army.generalHp ?? 100) > 0
         const selArmy = ui.selectedArmyId === army.id
+        const hoverArmy = ui.hoverArmyId === army.id
+        this.armyHits.push({ armyId: army.id, regionId: region.id, x: ax, y: ay, r: R2 + (hasGen ? 5 : 2), general: hasGen })
         ctx.save()
         ctx.translate(ax, ay)
+        // gold ring + crown badge mark a General-led host
+        if (hasGen) {
+          ctx.beginPath(); ctx.arc(0, 0, R2 + 3.4, 0, Math.PI * 2)
+          ctx.strokeStyle = 'rgba(255, 216, 132, .72)'; ctx.lineWidth = 1.5; ctx.stroke()
+        }
+        if (hoverArmy && !selArmy) {
+          ctx.beginPath(); ctx.arc(0, 0, R2 + 4.6, 0, Math.PI * 2)
+          ctx.strokeStyle = 'rgba(255, 246, 220, .8)'; ctx.lineWidth = 1.8; ctx.stroke()
+        }
         // host glow for the selected host
         if (selArmy) {
           ctx.beginPath(); ctx.arc(0, 0, R2 + 5 + pulse * 2.5, 0, Math.PI * 2)
@@ -939,14 +972,14 @@ export class CampaignMap {
         const g = ctx.createLinearGradient(0, -R2, 0, R2)
         g.addColorStop(0, af.dark || '#243'); g.addColorStop(1, '#0c1513')
         ctx.fillStyle = g; ctx.fill()
-        ctx.lineWidth = 2.6; ctx.strokeStyle = af.bright || af.color
+        ctx.lineWidth = 2.6; ctx.strokeStyle = hasGen ? '#f3d28c' : (af.bright || af.color)
         ctx.stroke()
         ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,235,190,.25)'; ctx.beginPath(); ctx.arc(0, 0, R2 - 2.5, 0, Math.PI * 2); ctx.stroke()
-        // dinosaur portrait (or tent glyph for a freshly mustered empty host)
-        if (army.units.length) {
+        // dinosaur portrait (General portrait for a General-led host, or tent glyph for an empty host)
+        if (hasGen || army.units.length) {
           ctx.save()
           ctx.beginPath(); ctx.arc(0, 0, R2 - 1.5, 0, Math.PI * 2); ctx.clip()
-          drawDino(ctx, army.units[0].type, -R2 * 0.05, R2 * 0.48, army.faction === player ? 1 : -1, R2 / 48, t, i * 1.7, { pal, moving: false })
+          drawDino(ctx, hasGen ? army.general : army.units[0].type, -R2 * 0.05, R2 * 0.48, army.faction === player ? 1 : -1, R2 / 48, t, i * 1.7, { pal, moving: false })
           ctx.restore()
         } else {
           ctx.save()
@@ -965,6 +998,7 @@ export class CampaignMap {
           ctx.fillText('+', u * 1.02, -u * 0.7)
           ctx.restore()
         }
+        if (hasGen) this.drawCrownBadge(ctx, -R2 * 0.72, -R2 * 0.76, R2 * 0.33)
         // stack badge
         if (army.units.length > 1) {
           ctx.beginPath(); ctx.arc(R2 * 0.78, R2 * 0.72, 8.5, 0, Math.PI * 2); ctx.fillStyle = '#f3d593'; ctx.fill()
@@ -983,6 +1017,27 @@ export class CampaignMap {
         ctx.restore()
       })
     }
+  }
+
+  drawCrownBadge(ctx, x, y, size) {
+    ctx.save()
+    ctx.translate(x, y)
+    const r = Math.max(5.4, size)
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.fillStyle = '#1a140c'; ctx.fill()
+    ctx.strokeStyle = '#ffd873'; ctx.lineWidth = 1.4; ctx.stroke()
+    const w = r * 0.92
+    ctx.beginPath()
+    ctx.moveTo(-w * 0.62, w * 0.36)
+    ctx.lineTo(-w * 0.74, -w * 0.34)
+    ctx.lineTo(-w * 0.25, -w * 0.02)
+    ctx.lineTo(0, -w * 0.68)
+    ctx.lineTo(w * 0.25, -w * 0.02)
+    ctx.lineTo(w * 0.74, -w * 0.34)
+    ctx.lineTo(w * 0.62, w * 0.36)
+    ctx.closePath()
+    ctx.fillStyle = '#ffd873'; ctx.fill()
+    ctx.restore()
   }
 
   drawAmbientEmbers(ctx) {
