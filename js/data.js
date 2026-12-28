@@ -167,6 +167,72 @@ export const UNITS = {
     ability: { key: 'quake', name: 'Titan Stomp', desc: 'Crush all enemies in a wide area around a target.', cd: 30, type: 'stomp' },
     lore: 'Mountains that remember. Their footfalls flatten shield walls and shake the earth.',
   },
+
+  // ── Generals ──────────────────────────────────────────────
+  // Legendary leaders who spawn as map units and command hosts in battle.
+  // Each empire fields two: a High General and a trusted second.
+  gen_verdant: {
+    id: 'gen_verdant', name: 'General Sylvara', role: 'High General of the Concord', tier: 4, kind: 'melee',
+    general: true, generalOf: 'verdant', art: 'trike', crown: [34, -35],
+    cost: 320, upkeep: 14, power: 340, models: 5, modelHp: 88, dmg: 40, armor: 0.42,
+    speed: 64, range: 0, charge: 2.1, flying: false, spacing: 34, size: 1.16, reflect: 0.08,
+    ability: { key: 'warhorn', name: 'Rally the Line', desc: 'Nearby allies gain +30 morale and +25% damage for 7s.', cd: 26, type: 'aura' },
+    aura: { type: 'damage', value: 0.18, radius: 210, label: 'Command Aura: nearby allies +18% damage' },
+    lore: 'Chosen war-leader of the Matriarch. Where Sylvara plants her banner, the Concord line holds.',
+  },
+  gen_verdant2: {
+    id: 'gen_verdant2', name: 'General Ordan', role: 'Grove Warden General', tier: 4, kind: 'melee',
+    general: true, generalOf: 'verdant', art: 'longneck', crown: [40, -64],
+    cost: 300, upkeep: 13, power: 318, models: 4, modelHp: 125, dmg: 36, armor: 0.32,
+    speed: 46, range: 0, charge: 1.7, flying: false, spacing: 42, size: 1.22, reflect: 0,
+    ability: { key: 'quake', name: 'Earthshaker', desc: 'Crush all enemies in a wide area around a target.', cd: 30, type: 'stomp' },
+    aura: { type: 'damage', value: 0.14, radius: 210, label: 'Warden Aura: nearby allies +14% damage' },
+    lore: 'An ancient warden whose tread splits stone. Ordan anchors any battle line he joins.',
+  },
+  gen_ashfang: {
+    id: 'gen_ashfang', name: 'General Varkos', role: 'High General of the Dominion', tier: 4, kind: 'melee',
+    general: true, generalOf: 'ashfang', art: 'tyranno', crown: [43, -42],
+    cost: 340, upkeep: 15, power: 360, models: 4, modelHp: 140, dmg: 48, armor: 0.34,
+    speed: 74, range: 0, charge: 2.2, flying: false, spacing: 42, size: 1.32, reflect: 0,
+    ability: { key: 'roar', name: 'Dread Roar', desc: 'Enemies nearby lose 32 morale and 25% damage for 6s.', cd: 28, type: 'fear' },
+    aura: { type: 'fear', value: 0.14, radius: 210, label: 'Dread Aura: nearby enemies −14% damage' },
+    lore: 'The Ember Tyrant\'s fiercest commander. Varkos leads from the front, and the front rarely survives.',
+  },
+  gen_ashfang2: {
+    id: 'gen_ashfang2', name: 'General Rhelka', role: 'Ashfang War-Commander', tier: 4, kind: 'melee',
+    general: true, generalOf: 'ashfang', art: 'carno', crown: [37, -24],
+    cost: 310, upkeep: 13, power: 335, models: 5, modelHp: 82, dmg: 38, armor: 0.22,
+    speed: 90, range: 0, charge: 2.4, flying: false, spacing: 30, size: 1.16, reflect: 0,
+    ability: { key: 'rampage', name: 'Shattering Charge', desc: 'Charge a target with devastating impact.', cd: 24, type: 'charge' },
+    aura: { type: 'damage', value: 0.16, radius: 195, label: 'War-Commander Aura: nearby allies +16% damage' },
+    lore: 'A scarred cavalry commander who believes every battle is won in the first thunderous charge.',
+  },
+  gen_skytalon: {
+    id: 'gen_skytalon', name: 'General Aelith', role: 'High General of the Imperium', tier: 4, kind: 'ranged',
+    general: true, generalOf: 'skytalon', art: 'quetzal', crown: [43, -23],
+    cost: 330, upkeep: 14, power: 345, models: 4, modelHp: 100, dmg: 60, armor: 0.14,
+    speed: 86, range: 232, charge: 0.9, flying: true, spacing: 44, size: 1.22, reflect: 0,
+    projectile: 'bolt', meleeDmg: 14,
+    ability: { key: 'sky_barrage', name: 'Storm Barrage', desc: 'Rain five stone-tipped bolts over a target area.', cd: 28, type: 'volley' },
+    aura: { type: 'damage', value: 0.17, radius: 225, label: 'Sky-Command Aura: nearby allies +17% damage' },
+    lore: 'The Skyqueen\'s high commander rides the storm itself, raining death before the legions close.',
+  },
+  gen_skytalon2: {
+    id: 'gen_skytalon2', name: 'General Corvus', role: 'Sky-Commander', tier: 4, kind: 'ranged',
+    general: true, generalOf: 'skytalon', art: 'ptera', crown: [26, -16],
+    cost: 300, upkeep: 13, power: 318, models: 6, modelHp: 48, dmg: 40, armor: 0.08,
+    speed: 114, range: 168, charge: 0.9, flying: true, spacing: 28, size: 1.14, reflect: 0,
+    projectile: 'dart', meleeDmg: 10,
+    ability: { key: 'dive', name: 'Talon Strike', desc: 'Swoop onto a foe for heavy damage.', cd: 20, type: 'target' },
+    aura: { type: 'damage', value: 0.15, radius: 205, label: 'Sky-Commander Aura: nearby allies +15% damage' },
+    lore: 'A razor-winged commander whose diving strikes break formations before the main flight arrives.',
+  },
+}
+
+export const GENERAL_BY_FACTION = {
+  verdant: ['gen_verdant', 'gen_verdant2'],
+  ashfang: ['gen_ashfang', 'gen_ashfang2'],
+  skytalon: ['gen_skytalon', 'gen_skytalon2'],
 }
 
 export const UNIT_LIST = Object.values(UNITS)
@@ -287,16 +353,16 @@ export const REGION_MAP = Object.fromEntries(REGIONS.map(r => [r.id, r]))
 
 export const STARTING_FORCES = {
   verdant: [
-    { name: 'Rootlands Host', regionId: 'bonewater', units: ['trike', 'para', 'stego', 'ankylo'] },
-    { name: 'Thornwatch', regionId: 'mossback', units: ['trike', 'para', 'stego'] },
+    { name: 'Rootlands Host', regionId: 'bonewater', general: 'gen_verdant', units: ['trike', 'para', 'stego', 'ankylo'] },
+    { name: 'Thornwatch', regionId: 'mossback', general: 'gen_verdant2', units: ['trike', 'para', 'stego'] },
   ],
   ashfang: [
-    { name: 'Ashfang Vanguard', regionId: 'obsidian_flats', units: ['carno', 'raptor', 'dilo', 'stego'] },
-    { name: 'Cinder Claws', regionId: 'cinderpeak', units: ['raptor', 'dilo', 'carno'] },
+    { name: 'Ashfang Vanguard', regionId: 'obsidian_flats', general: 'gen_ashfang', units: ['carno', 'raptor', 'dilo', 'stego'] },
+    { name: 'Cinder Claws', regionId: 'cinderpeak', general: 'gen_ashfang2', units: ['raptor', 'dilo', 'carno'] },
   ],
   skytalon: [
-    { name: 'Stormwing', regionId: 'titans_rest', units: ['ptera', 'ptera', 'quetzal', 'stego'] },
-    { name: 'Gale Talons', regionId: 'thunder_plateau', units: ['ptera', 'raptor', 'dilo'] },
+    { name: 'Stormwing', regionId: 'titans_rest', general: 'gen_skytalon', units: ['ptera', 'ptera', 'quetzal', 'stego'] },
+    { name: 'Gale Talons', regionId: 'thunder_plateau', general: 'gen_skytalon2', units: ['ptera', 'raptor', 'dilo'] },
   ],
 }
 

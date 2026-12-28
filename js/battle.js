@@ -11,7 +11,7 @@ const MODEL_SCALE = 0.74
 const BAD = new Set(['dead', 'escaped', 'routing'])
 
 const ABILITY_RANGE = {
-  gore: 190, rampage: 255, dive: 255, acid_volley: 240, sky_barrage: 320, stomp: 300,
+  gore: 190, rampage: 255, dive: 255, acid_volley: 240, sky_barrage: 320, stomp: 300, quake: 300,
   thagomize: 108, roar: 200, warhorn: 210, frenzy: 0, brace: 0,
 }
 const DAMAGE_THRESHOLDS = [0.72, 0.5, 0.3, 0.15]
@@ -74,6 +74,11 @@ export class Battle {
     this.bindKeys()
     this.renderBriefing()
     this.buildHudShell()
+    // Reset overlays so consecutive battles start on a fresh briefing.
+    const briefEl = document.getElementById('battle-briefing')
+    if (briefEl) briefEl.classList.remove('hidden')
+    const endEl = document.getElementById('battle-end')
+    if (endEl) endEl.classList.add('hidden')
     this.root.classList.remove('hidden')
     this.root.dataset.phase = 'briefing'
     document.body.classList.add('in-battle')
@@ -710,7 +715,8 @@ export class Battle {
     const mult = this.activeMult(u, 'dmg') * this.auraFactor(u) * (factionOf(u.factionId).rangedMult || 1) * (0.72 + 0.28 * clamp(u.morale / u.maxMorale, 0, 1))
     const dmg = D.dmg * mult
     const type = D.projectile || 'dart'
-    const interval = u.type === 'quetzal' ? 2.6 : u.type === 'ptera' ? 1.7 : 2.1
+    const artType = D.art || u.type
+    const interval = artType === 'quetzal' ? 2.6 : artType === 'ptera' ? 1.7 : 2.1
     u.attackTimer = interval * (0.92 + Math.random() * 0.16)
     u.attackAnim = 0.35
     const d = Math.hypot(tgt.x - u.x, tgt.y - u.y)
@@ -987,7 +993,7 @@ export class Battle {
           n++
           if (a !== u) this.addFloat(a.x, a.y - 52, '+30', '#ffe09a', 0.95, 15)
         }
-        this.addFloat(u.x, u.y - 62, 'WAR HORN!', '#ffe09a', 1.35, 21)
+        this.addFloat(u.x, u.y - 62, `${(ab.name || 'War Horn').toUpperCase()}!`, '#ffe09a', 1.35, 21)
         this.shocks.push({ x: u.x, y: u.y, r0: 18, r1: 210, ttl: 0.72, max: 0.72, color: 'rgba(255,214,130,.55)', width: 3, flat: 0.62 })
         if (fx) fx('warhorn', isPlayer ? 0.9 : 0.45)
         break
@@ -1009,7 +1015,7 @@ export class Battle {
         this.dealDamage(target, 108 * mult, u, 'ability')
         this.knockback(target, u, 92)
         this.shocks.push({ x: target.x, y: target.y, r0: 14, r1: 86, ttl: 0.45, max: 0.45, color: 'rgba(255,150,96,.85)', width: 2.8, flat: 0.62 })
-        this.addFloat(target.x, target.y - 56, 'BULL RUSH!', '#ffb27a', 1.15, 20)
+        this.addFloat(target.x, target.y - 56, `${(ab.name || 'Bull Rush').toUpperCase()}!`, '#ffb27a', 1.15, 20)
         this.spawnImpact(target.x, target.y, 'rgba(255,190,140,.85)', 12)
         if (fx) fx('rampage', isPlayer ? 0.9 : 0.45)
         break
@@ -1022,7 +1028,7 @@ export class Battle {
         this.dealDamage(target, 58 * mult, u, 'ability')
         this.knockback(target, u, 44)
         this.shocks.push({ x: target.x, y: target.y, r0: 10, r1: 64, ttl: 0.4, max: 0.4, color: 'rgba(190,228,255,.85)', width: 2.4, flat: 0.62 })
-        this.addFloat(target.x, target.y - 54, 'DIVE BOMB!', '#cfeaff', 1.1, 18)
+        this.addFloat(target.x, target.y - 54, `${(ab.name || 'Dive Bomb').toUpperCase()}!`, '#cfeaff', 1.1, 18)
         this.spawnImpact(target.x, target.y, 'rgba(214,240,255,.85)', 9)
         if (fx) fx('dive', isPlayer ? 0.9 : 0.45)
         break
@@ -1057,7 +1063,7 @@ export class Battle {
         this.shocks.push({ x: tx, y: ty, r0: 16, r1: R, ttl: 0.65, max: 0.65, color: 'rgba(244,208,140,.85)', width: 3.4, flat: 0.58, fill: 'rgba(244,208,140,.12)' })
         this.shocks.push({ x: tx, y: ty, r0: 8, r1: R * 0.6, ttl: 0.45, max: 0.45, color: 'rgba(255,240,205,.65)', width: 2, flat: 0.58 })
         this.spawnImpact(tx, ty, 'rgba(214,190,150,.85)', 16)
-        this.addFloat(u.x, u.y - 64, 'TITAN STOMP!', '#f4d49a', 1.3, 21)
+        this.addFloat(u.x, u.y - 64, `${(ab.name || 'Titan Stomp').toUpperCase()}!`, '#f4d49a', 1.3, 21)
         if (fx) fx('quake', isPlayer ? 0.95 : 0.5)
         break
       }
@@ -1073,7 +1079,7 @@ export class Battle {
         }
         this.shocks.push({ x: u.x, y: u.y, r0: 24, r1: R, ttl: 0.75, max: 0.75, color: 'rgba(255,130,96,.75)', width: 3.6, flat: 0.62 })
         this.shocks.push({ x: u.x, y: u.y, r0: 10, r1: R * 0.72, ttl: 0.55, max: 0.55, color: 'rgba(255,196,150,.55)', width: 2, flat: 0.62 })
-        this.addFloat(u.x, u.y - 70, 'TERRIFYING ROAR!', '#ffb48e', 1.4, 23)
+        this.addFloat(u.x, u.y - 70, `${(ab.name || 'Terrifying Roar').toUpperCase()}!`, '#ffb48e', 1.4, 23)
         if (fx) fx('roar', isPlayer ? 0.95 : 0.5)
         break
       }
@@ -1085,7 +1091,7 @@ export class Battle {
       }
       case 'sky_barrage': {
         this.launchVolley(u, target, 'bolt', 5, 42 * mult, 56, 54)
-        this.addFloat(u.x, u.y - 64, 'SKY BARRAGE!', '#ffe2a0', 1.3, 20)
+        this.addFloat(u.x, u.y - 64, `${(ab.name || 'Sky Barrage').toUpperCase()}!`, '#ffe2a0', 1.3, 20)
         if (fx) fx('bolt', isPlayer ? 0.9 : 0.45)
         break
       }
@@ -1252,6 +1258,12 @@ export class Battle {
     if (this.raf) cancelAnimationFrame(this.raf)
     if (this._bannerTimeout) clearTimeout(this._bannerTimeout)
     try { this.ac.abort() } catch { /* ignore */ }
+    const briefEl = document.getElementById('battle-briefing')
+    if (briefEl) briefEl.classList.add('hidden')
+    const endEl = document.getElementById('battle-end')
+    if (endEl) endEl.classList.add('hidden')
+    const bannerEl = document.getElementById('battle-banner')
+    if (bannerEl) bannerEl.classList.add('hidden')
     this.root.classList.add('hidden')
     this.root.classList.remove('paused')
     if (this.root.dataset) delete this.root.dataset.phase
@@ -1319,9 +1331,9 @@ export class Battle {
       const f = factionOf(u.factionId)
       const hp = clamp(u.hp / Math.max(1, u.maxHp), 0, 1)
       const mo = clamp(u.morale / Math.max(1, u.maxMorale), 0, 1)
-      const cls = [this.selected.includes(u) ? 'selected' : '', u.state === 'dead' || u.state === 'escaped' ? 'is-dead' : '', u.state === 'routing' ? 'is-routing' : ''].filter(Boolean).join(' ')
+      const cls = [this.selected.includes(u) ? 'selected' : '', u.def.general ? 'is-general' : '', u.state === 'dead' || u.state === 'escaped' ? 'is-dead' : '', u.state === 'routing' ? 'is-routing' : ''].filter(Boolean).join(' ')
       return `<button class="u-card ${cls}" data-uid="${u.uid}" type="button" style="--fcol:${f.bright || f.color}" aria-label="${u.def.name}">
-        <span class="u-card-art"><img src="${dinoPortrait(u.type, u.factionId, { w: 104, h: 68, size: 'tray' })}" alt="" draggable="false"><span class="u-tier">T${u.def.tier}</span></span>
+        <span class="u-card-art"><img src="${dinoPortrait(u.type, u.factionId, { w: 104, h: 68, size: 'tray' })}" alt="" draggable="false"><span class="u-tier">${u.def.general ? 'GEN' : `T${u.def.tier}`}</span></span>
         <span class="u-card-info">
           <b class="u-name">${u.def.name}</b>
           <span class="u-role">${u.def.role}</span>
@@ -1368,8 +1380,9 @@ export class Battle {
       return
     }
     const f = factionOf(u.factionId)
-    const ab = u.def.ability || { name: 'No ability', desc: '' }
-    el.innerHTML = `<div class="sp-card" style="--fcol:${f.bright || f.color}">
+    const ab = u.def.ability || { name: 'No ability', desc: '—' }
+    const auraNote = u.def.aura?.label ? ` · ${u.def.aura.label}.` : ''
+    el.innerHTML = `<div class="sp-card ${u.def.general ? 'is-general' : ''}" style="--fcol:${f.bright || f.color}">
       <div class="sp-portrait"><img src="${dinoPortrait(u.type, u.factionId)}" alt="" draggable="false"></div>
       <div class="sp-main">
         <div class="sp-eyebrow">${active.length > 1 ? `${active.length} REGIMENTS SELECTED` : `${u.def.role} · TIER ${u.def.tier}`}</div>
@@ -1379,7 +1392,7 @@ export class Battle {
       </div>
       <div class="sp-ability" id="sp-ability">
         <div class="sp-ab-head"><span class="sp-ab-key">Q</span><b>${ab.name}</b><span class="sp-ab-cd" id="sp-ab-cd">Ready</span></div>
-        <p>${ab.desc || ''}</p>
+        <p>${ab.desc || ''}${auraNote}</p>
         <div class="sp-ab-state" id="sp-ab-state"></div>
       </div>
     </div>`

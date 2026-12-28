@@ -9,6 +9,7 @@ import {
   getRelation, atWar, relationLabel, declareWar, makePeace, makePact, changeRelation,
   regionIncome, regionDefenseBonus, getFactionIncome, buildingCost, recruitCost, canBuild,
   getArmiesAt, getArmy, getGarrisonTypes, getGarrisonPower, getArmyPower, getArmyCount,
+  armyGeneralDef, armyGeneralHp,
   ownedRegionIds, isCapital, countRegions, musterHost, disbandArmy, recruitUnit,
   canMarchInto, maxMovesFor, addLog, buildAttackSetup, buildDefenseSetup, setupPower,
   autoResolveBattle, applyBattleOutcome, runAiPhase, finishRound, checkGameOver, factionEliminated,
@@ -441,17 +442,21 @@ function armyRowHtml(army) {
   const f = factionOf(army.faction)
   const own = army.faction === state.playerFaction
   const maxM = maxMovesFor(army.faction)
+  const gdef = armyGeneralDef(army)
   const first = army.units[0]
-  const art = first
-    ? `<img src="${rosterEntry(first.type, army.faction, { w: 104, h: 84, size: 'armyrow' })}" alt="">`
+  const artType = gdef ? army.general : first?.type
+  const art = artType
+    ? `<img src="${rosterEntry(artType, army.faction, { w: 104, h: 84, size: 'armyrow' })}" alt="">`
     : `<span class="ar-empty">${emblem(army.faction)}</span>`
-  const summary = first
-    ? `${esc(f.short)} · ${army.units.length} rgt${army.units.length === 1 ? '' : 's'} · Power ${getArmyPower(army)}`
-    : `${esc(f.short)} · Empty host · Awaiting recruits`
+  const summary = gdef
+    ? `${esc(f.short)} · ${esc(gdef.name)} · ${army.units.length} rgt${army.units.length === 1 ? '' : 's'} · Power ${getArmyPower(army)}`
+    : first
+      ? `${esc(f.short)} · ${army.units.length} rgt${army.units.length === 1 ? '' : 's'} · Power ${getArmyPower(army)}`
+      : `${esc(f.short)} · Empty host · Awaiting recruits`
   const tag = own
     ? `<span class="ar-go">${icon('chevronRight')}</span>`
     : `<span class="ar-tag">${army.faction === 'wild' || atWar(state, state.playerFaction, army.faction) ? 'Hostile' : 'Foreign'}</span>`
-  const inner = `<span class="ar-art">${art}</span>
+  const inner = `<span class="ar-art">${art}${gdef ? `<span class="ar-crown" title="Led by ${esc(gdef.name)}">${icon('crown')}</span>` : ''}</span>
     <span class="ar-info">
       <b>${esc(army.name)}</b>
       <span>${summary}</span>
@@ -528,6 +533,35 @@ function targetRowHtml(army, targetId, canMove) {
   </div>`
 }
 
+function generalCardHtml(army) {
+  const def = armyGeneralDef(army)
+  if (!def) return ''
+  const hp = clamp(armyGeneralHp(army), 0, 100)
+  const ab = def.ability || { name: '—', desc: '' }
+  const f = factionOf(army.faction)
+  const traits = [
+    `Power ${def.power}`,
+    `Tier ${def.tier}`,
+    def.kind === 'ranged' ? `Range ${def.range}` : `Charge ×${def.charge}`,
+    `Armor ${Math.round(def.armor * 100)}%`,
+    def.flying ? 'Flying' : '',
+  ].filter(Boolean)
+  return `<div class="general-card" style="--gc:${f.bright || f.color || '#ecc37c'}">
+    <div class="gc-art">
+      <img src="${rosterEntry(army.general, army.faction, { w: 150, h: 112, size: 'general' })}" alt="">
+      <span class="gc-badge">${icon('crown')}</span>
+    </div>
+    <div class="gc-main">
+      <span class="gc-eyebrow">${esc(def.role)}</span>
+      <b class="gc-name">${esc(def.name)}</b>
+      <div class="gc-traits">${traits.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="gc-bars">${statBar('hp', hp)}<em>${Math.round(hp)}% strength</em></div>
+      <span class="gc-ability">${icon('star')}<span><b>${esc(ab.name)}</b> — ${esc(ab.desc)}</span></span>
+      ${def.aura ? `<span class="gc-aura">${icon('banner')} ${esc(def.aura.label || 'Command aura')}</span>` : ''}
+    </div>
+  </div>`
+}
+
 function armyPanelHtml(army) {
   const player = state.playerFaction
   const f = FACTIONS[player]
@@ -536,6 +570,7 @@ function armyPanelHtml(army) {
   const friendly = locOwner === player
   const maxM = maxMovesFor(player)
   const hasTroops = army.units.length > 0
+  const gdef = armyGeneralDef(army)
   const canMove = army.moves > 0 && !aiBusy && hasTroops
   const neighbors = (REGION_NEIGHBORS[army.regionId] || []).filter(id => id !== army.regionId)
   const roster = f.roster || []
@@ -549,7 +584,7 @@ function armyPanelHtml(army) {
         <div class="ph-titles">
           <span class="eyebrow">Your Host · ${esc(info.name)}</span>
           <h2>${esc(army.name)}</h2>
-          <span class="ph-sub">${army.units.length}/${MAX_ARMY_UNITS} regiments · Power ${getArmyPower(army)}</span>
+          <span class="ph-sub">${gdef ? `${esc(gdef.name)} commands · ` : ''}${army.units.length}/${MAX_ARMY_UNITS} regiments · Power ${getArmyPower(army)}</span>
         </div>
       </div>
       <div class="move-meter">
@@ -559,6 +594,13 @@ function armyPanelHtml(army) {
         <em>${!hasTroops ? 'Recruit a regiment below before this host can march.' : army.moves > 0 ? 'Order a march or attack below or on the map.' : 'This host has no movement left this turn.'}</em>
       </div>
     </div>`
+
+  if (gdef) {
+    html += `<section class="sec general-sec">
+      <div class="sec-head"><h3>${icon('crown')} Army General</h3><span class="sec-note">Leads this host in battle</span></div>
+      ${generalCardHtml(army)}
+    </section>`
+  }
 
   if (!hasTroops) {
     html += `<div class="notice ${friendly ? 'construction' : 'war'}">${icon('plus')}<span>${friendly ? 'This host is empty. Recruit its first regiment below before marching.' : 'This host is empty and outside your provinces. Recruitment requires friendly ground.'}</span></div>`
@@ -693,6 +735,17 @@ function selectArmy(armyId) {
   sfx('select')
   renderAll()
   if (NARROW()) requestAnimationFrame(() => renderAll())
+}
+
+function onMapArmyClick(armyId) {
+  if (!state || aiBusy || battle || modalType) return
+  const army = getArmy(state, armyId)
+  if (!army) return
+  if (army.faction === state.playerFaction) {
+    selectArmy(army.id)
+  } else {
+    selectRegion(army.regionId)
+  }
 }
 
 function onMapRegionClick(regionId) {
@@ -1202,7 +1255,7 @@ function openHelp() {
     <p class="modal-lede">Claim <b>${WIN_REGIONS} of ${Object.keys(REGION_MAP).length} provinces</b> to win the age. Lose every province and your empire is dust.</p>
     <div class="help-grid">
       <div class="help-card"><h3>${icon('map')} The Campaign Map</h3><p>Click any province to inspect it. Click a highlighted border province while a host is selected to march or attack. Each host has 1–2 movement points per turn. Use the map's + / − buttons (or pinch, drag and the mouse wheel) to zoom and pan.</p></div>
-      <div class="help-card"><h3>${icon('camp')} Your Hosts</h3><p>In a province you own, click a host (or Muster a new one) to open its command panel. Recruit up to 6 regiments from your roster, then order marches in the same panel.</p></div>
+      <div class="help-card"><h3>${icon('camp')} Your Hosts &amp; Generals</h3><p>Starting hosts are led by powerful Generals, marked with a crown on the map. Click a General or host to open its command panel, then recruit up to 6 regiments from your roster and order marches. You can also Muster a new host in any owned province.</p></div>
       <div class="help-card"><h3>${icon('swords')} War & Battles</h3><p>Marching into a hostile or wild province offers a choice: <b>Fight Battle</b> to command in real time, or <b>Auto-Resolve</b> to settle it instantly. Defenders enjoy a province defense bonus.</p></div>
       <div class="help-card"><h3>${icon('hammer')} Buildings & Amber</h3><p>Amber buys regiments, buildings and diplomacy. Markets raise income, Hatcheries and Palisades strengthen garrisons, and each province builds one project per turn.</p></div>
       <div class="help-card"><h3>${icon('handshake')} Diplomacy</h3><p>Send tribute to mend relations, swear a Blood-Oath of non-aggression, sue for peace, or declare war. Poor relations tempt stronger rivals to attack you.</p></div>
@@ -1394,6 +1447,7 @@ function boot() {
   map = new CampaignMap($('campaign-map'), {
     getInset: computeInset,
     onRegionClick: onMapRegionClick,
+    onArmyClick: onMapArmyClick,
     isActive: () => campaignActive && !battle && !document.body.classList.contains('in-battle'),
     onZoomChange: updateZoomButtons,
   })
