@@ -81,6 +81,12 @@
           <strong id="unlockToastName">Raptor</strong>
         </div>
 
+        <!-- 1,000,000,000 m jungle ending banner (cinematic, non-interactive) -->
+        <div id="endingBanner" class="ending-banner hidden" aria-hidden="true">
+          <span class="ending-banner-kicker">1,000,000,000 m</span>
+          <strong>Into the jungle</strong>
+        </div>
+
         <!-- Start screen -->
         <div id="startScreen" class="overlay start-screen">
           <div class="start-content">
@@ -168,6 +174,44 @@
               </button>
               <button id="overDenBtn" class="btn btn-ghost" type="button">Dino den</button>
               <button id="menuBtn" class="btn btn-ghost" type="button">Menu</button>
+            </div>
+            <p class="card-foot"><kbd>R</kbd> quick restart <span>·</span> <kbd>M</kbd> sound</p>
+          </div>
+        </div>
+
+        <!-- Special ending card at 1,000,000,000 m -->
+        <div id="endingScreen" class="overlay modal-overlay ending-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="endingTitle" aria-hidden="true">
+          <div class="card over-card ending-card">
+            <div class="ribbon ending-ribbon">★ 1,000,000,000 m ★</div>
+            <span class="card-kicker">Jungle ending</span>
+            <h2 id="endingTitle" class="card-title">Into the jungle!</h2>
+            <p class="ending-copy">A billion metres from the desert, the dino finds a hidden jungle and bounds through the vines. The chase is finally over.</p>
+            <div class="final-score-wrap">
+              <span class="final-label">Score</span>
+              <strong id="endingScore" class="final-score">00000</strong>
+            </div>
+            <dl class="result-grid ending-results">
+              <div class="ending-result-wide">
+                <dt>Distance</dt>
+                <dd id="endingDistance">1,000,000,000 m</dd>
+              </div>
+              <div>
+                <dt>Best</dt>
+                <dd id="endingBest">00000</dd>
+              </div>
+              <div>
+                <dt>Eggs</dt>
+                <dd id="endingEggs">0</dd>
+              </div>
+            </dl>
+            <div class="card-actions">
+              <button id="endingAgainBtn" class="btn btn-primary" type="button">
+                <span class="btn-play" aria-hidden="true">▶</span>
+                <span>Run again</span>
+                <kbd>Space</kbd>
+              </button>
+              <button id="endingDenBtn" class="btn btn-ghost" type="button">Dino den</button>
+              <button id="endingMenuBtn" class="btn btn-ghost" type="button">Menu</button>
             </div>
             <p class="card-foot"><kbd>R</kbd> quick restart <span>·</span> <kbd>M</kbd> sound</p>
           </div>

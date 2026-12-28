@@ -18,7 +18,7 @@ The site is a static bundle: serve this folder over HTTP and open `index.html`. 
 | Pause / resume | `P`, `Esc` (`Enter` also resumes; header button works too) | Pause button in the header |
 | Quick restart | `R` | — (use **Restart** on the pause card) |
 | Mute / unmute | `M` or the speaker button | Speaker button |
-| Dino den | Open from the start screen or game-over card; tabs switch Dinos / Colors / Chasers; `Esc` closes, `Tab` cycles cards, `Enter` equips | Tap **Dino den**; tap a tab, then tap a card to equip it |
+| Dino den | Open from the start screen, game-over card or jungle-ending card; tabs switch Dinos / Colors / Chasers; `Esc` closes, `Tab` cycles cards, `Enter` equips | Tap **Dino den**; tap a tab, then tap a card to equip it |
 
 Tips:
 
@@ -35,6 +35,7 @@ Tips:
 - **Color coats & chasers** — 10 extra colour coats (Sunset, Lagoon, Toxic, Royal, Midnight, Bubblegum, Copper, Glacier, Magma, Meadow) layer over any equipped dino, and 10 extra chasers (Scout, Bandit, Warden, Dune, Nomad, Frost, Ember, Jade, Violet, Specter) recolour the chasing ranger and add pixel accessories (scarves, capes, bandanas, backpacks, goggles, headlamps, shoulder pads, horns). Each set starts with its original look and unlocks one more look per 10,000 m.
 - **Dino den** — a tabbed modal with all three collections, live pixel previews, locked silhouettes, palette swatches, per-card unlock distances, a progress bar for the next dino tier, and one-tap equip. Gear and accessories draw around the unchanged runner/chaser sprites and hitboxes, so every look plays identically.
 - **Day / night cycle** — the desert, sky, sun/moon, clouds, ground and the active dino's palette cross-fade every ~6,200 px of distance (`Day 01`, `Night 01`, `Day 02`, …). The HUD pill shows the current phase.
+- **Hidden jungle ending** — reaching **1,000,000,000 m** cuts from the desert to a pixel-art jungle clearing: the dino sprints through a glowing vine-covered stone arch, the ranger gives up the chase, and an ending card reports the run with **Run again**, **Dino den** and **Menu** actions. The equipped dino, colour coat and chaser are preserved in the cinematic, the discovery is saved to `localStorage`, and the start screen points toward the ending once all 100 dinos are unlocked.
 - **Juicy feedback** — dust bursts, landing puffs, egg sparkles, floating `+25` score pops, screen shake, score bumps, an in-run toast when a 10,000 m tier unlocks dinos / colors / chasers together, and a wipeout tumble with a short beat before the game-over card appears (which includes an **Equip** shortcut whenever the run unlocked something new).
 - **Persistent progress** — best score, best distance (which drives unlocks), selected dino, colour coat, chaser and sound preference live in `localStorage`, with graceful fallback if storage is unavailable or values are invalid. Tier-crossing distance is saved immediately; ordinary progress is flushed in coarse steps, on crash, on return to the menu, and when the page is hidden. A “New best” ribbon appears when you beat your record.
 - **Responsive & touch-ready** — dedicated layouts for desktop, tablet, portrait phones, small phones and landscape phones. The Dino den uses 5 / 4 / 3-column grids with a scrollable roster inside the stage (100 cards stay readable down to 320 px without name clipping or tab overflow), game-over cards with the unlock callout fit short landscape stages, touch buttons meet a comfortable tap size, the stage and controls respect `env(safe-area-inset-*)`, and browser scroll / zoom / context-menu gestures are suppressed on the playfield.
@@ -54,7 +55,7 @@ start.sh            Static dev server entry point (workspace runtime)
 
 ### Debug hook
 
-Appending `?debug=1` to the URL exposes a small `window.__dino` helper used by the automated checks (`snapshot`, `skip(seconds)`, `clear()`, `setTimer(seconds)`, `addCactus()`, `addBird()`, `addEggArc()`, jump/duck helpers, `setBestDistance(m)`, `selectSkin(id)`, `selectDye(id)`, `selectChaser(id)` and `openDen(tab)` / `closeDen()`). `snapshot` also reports `bestDistance`, the equipped `skin`, `dye`, `chaserSkin` and `denOpen`, plus the full `skins`, `dyes` and `chasers` rosters with each entry's unlock tier and state. It is completely inactive on normal URLs.
+Appending `?debug=1` to the URL exposes a small `window.__dino` helper used by the automated checks (`snapshot`, `skip(seconds)`, `clear()`, `setTimer(seconds)`, `addCactus()`, `addBird()`, `addEggArc()`, jump/duck helpers, `setBestDistance(m)`, `setDistance(m)`, `ending()`, `finishEnding()`, `selectSkin(id)`, `selectDye(id)`, `selectChaser(id)` and `openDen(tab)` / `closeDen()`). `snapshot` also reports `bestDistance`, the equipped `skin`, `dye`, `chaserSkin`, `denOpen`, `jungleFound`, `endingShown` and the current `endingTime`, plus the full `skins`, `dyes` and `chasers` rosters with each entry's unlock tier and state. It is completely inactive on normal URLs.
 
 ## Tech notes
 

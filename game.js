@@ -31,6 +31,15 @@
     finalEggs: $('#finalEggs'),
     finalDistance: $('#finalDistance'),
     newBestFlag: $('#newBestFlag'),
+    endingScreen: $('#endingScreen'),
+    endingBanner: $('#endingBanner'),
+    endingScore: $('#endingScore'),
+    endingBest: $('#endingBest'),
+    endingEggs: $('#endingEggs'),
+    endingDistance: $('#endingDistance'),
+    endingAgainBtn: $('#endingAgainBtn'),
+    endingDenBtn: $('#endingDenBtn'),
+    endingMenuBtn: $('#endingMenuBtn'),
     startBtn: $('#startBtn'),
     resumeBtn: $('#resumeBtn'),
     restartPauseBtn: $('#restartFromPauseBtn'),
@@ -89,7 +98,9 @@
   const SKIN_KEY = 'dino-run-skin-v1';
   const DYE_KEY = 'dino-run-dye-v1';
   const CHASER_KEY = 'dino-run-chaser-v1';
+  const JUNGLE_KEY = 'dino-run-jungle-v1';
   const UNLOCK_STEP = 10000;        // metres of best run between dino unlocks
+  const JUNGLE_ENDING_M = 1000000000; // metres: the hidden jungle ending
   const HUNTER_GAP = 96;            // logical px between the dino and the ranger
   const STEP = 1 / 60;
 
@@ -143,6 +154,26 @@
     belt: '#8a6f96', beltBuckle: '#ffe27c', stache: '#7b5f8c', hunterEye: '#1b163f',
     netPole: '#e0a878', netPoleHi: '#ffe2b8', netRim: '#ffe27c', netRimHi: '#fffad2',
     netMesh: '#7fe3e0', netMeshHi: '#efffff', netMeshShade: '#4fb8bd',
+  };
+
+  // Lush palette for the secret 1,000,000,000 m jungle ending. Built on top of
+  // DAY so the equipped dino and chaser keep their palettes inside the scene.
+  const JUNGLE_LOOK = {
+    sky: ['#0d3340', '#134b55', '#1b6464', '#28816e', '#459f70', '#74bc70', '#acd97c', '#e9f1a0'],
+    sun: '#fff4c4', sunShade: '#ffe391', sunGlow: '#fff0a6',
+    far: '#2a7a6d', farHi: '#4da184', farShade: '#1b5158',
+    mid: '#195350', midHi: '#35866a', midShade: '#0f373c',
+    near: '#0c2d30', nearHi: '#1f5f52', nearShade: '#061d22',
+    groundLine: '#0a2628', groundTop: '#8ed460', groundHi: '#cbf28c', ground: '#4da651', groundDark: '#307b44', groundDeep: '#184c35',
+    dust: '#d8efb0', shimmer: '#fff3b0',
+    leaf: '#8fd15a', leafHi: '#d2f58c', leafShade: '#3f9146',
+    canopy: '#1f6b3f', canopyHi: '#56ad55', canopyMid: '#32874b', canopyShade: '#124a37', canopyDeep: '#0a2f2c',
+    trunk: '#5f3c2c', trunkHi: '#936038', trunkShade: '#3b2420', trunkDark: '#23141a',
+    vine: '#2f7a3f', vineHi: '#80c860', vineShade: '#184b37',
+    rock: '#55746a', rockHi: '#86a58e', rockShade: '#314b45', rockDark: '#1a2d2d',
+    portal: '#061b20', portalDeep: '#0b2c2f', portalMid: '#1b6150', portalGlow: '#c9ff86', portalGold: '#ffe37a',
+    firefly: '#fff3a0', fireflyGlow: '#dcff9a',
+    flower: '#ff6f93', flowerCore: '#ffe27a', flowerBlue: '#82cfff',
   };
 
   /* ------------------------------------------------------------------ *
@@ -722,7 +753,15 @@
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
-  const pad5 = (n) => String(Math.max(0, Math.floor(n))).padStart(5, '0');
+  function pad5(n) {
+    return String(Math.max(0, Math.floor(n))).padStart(5, '0');
+  }
+  function setBestChip(value) {
+    const text = pad5(value);
+    el.bestTop.textContent = text;
+    el.bestTop.parentElement.classList.toggle('is-long', text.length > 6);
+    return text;
+  }
   function hash(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return s - Math.floor(s);
@@ -1074,11 +1113,21 @@
     deny() {
       tone(170, 0.09, { type: 'square', gain: 0.03, slideTo: 120 });
     },
+    discover() {
+      [261.6, 392, 523.3].forEach((f, i) => tone(f, 0.5, { type: 'triangle', gain: 0.04, delay: i * 0.12 }));
+      [1046.5, 1318.5, 1568].forEach((f, i) => tone(f, 0.16, { type: 'triangle', gain: 0.03, delay: 0.3 + i * 0.09 }));
+    },
+    jungle() {
+      [392, 523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => {
+        tone(f, 0.3, { type: 'triangle', gain: 0.046, delay: i * 0.1 });
+        tone(f * 2, 0.18, { type: 'square', gain: 0.014, delay: i * 0.1 + 0.02 });
+      });
+    },
   };
   /* ------------------------------------------------------------------ *
    *  Game state
    * ------------------------------------------------------------------ */
-  let state = 'menu';                 // menu | playing | paused | over
+  let state = 'menu';                 // menu | playing | paused | over | ending
   let W = 480, H = 270, groundY = 240, scale = 1;
   let runnerX = 72;
   let baseRunnerX = 72;
@@ -1107,6 +1156,14 @@
   let newChasersThisRun = [];
   let unlockToastT = 0;
   let lastPersistedDistance = 0;
+  let jungleFound = false;            // special ending reached at 1,000,000,000 m
+  let endingShown = false;
+  let endingScroll = 0;
+  let endingSpeed = 170;
+  let endingDustT = 0;
+  let endingHunterDustT = 0;
+  let endingLeafT = 0;
+  let endingBurstDone = false;
   const denItems = new Map();
 
   let obstacles = [];
@@ -1148,6 +1205,7 @@
   try { best = parseInt(localStorage.getItem(STORE_KEY) || '0', 10) || 0; } catch (_) { best = 0; }
   try { bestDistance = Math.max(0, Math.floor(parseInt(localStorage.getItem(DIST_KEY) || '0', 10) || 0)); } catch (_) { bestDistance = 0; }
   lastPersistedDistance = bestDistance;
+  try { jungleFound = localStorage.getItem(JUNGLE_KEY) === '1'; } catch (_) { jungleFound = false; }
   try {
     const savedSkin = localStorage.getItem(SKIN_KEY);
     if (savedSkin && getSkin(savedSkin).id === savedSkin) currentSkinId = savedSkin;
@@ -1209,6 +1267,9 @@
   }
   function persistChaser() {
     try { localStorage.setItem(CHASER_KEY, currentChaserId); } catch (_) { /* ignore */ }
+  }
+  function persistJungle() {
+    try { localStorage.setItem(JUNGLE_KEY, '1'); } catch (_) { /* ignore */ }
   }
 
   /* ------------------------------------------------------------------ *
@@ -2200,9 +2261,16 @@
       const a = clamp(p.life / p.max, 0, 1);
       ctx.globalAlpha = a < 0.35 ? a / 0.35 : 1;
       ctx.fillStyle = P[p.ck] || P.dust;
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.shape === 'spark' ? 1 + Math.round(p.size * 0.4) : p.size);
-      if (p.shape === 'spark' && p.size > 2) {
-        ctx.fillRect(Math.round(p.x) + 2, Math.round(p.y) - 2, 1, 5);
+      const px = Math.round(p.x), py = Math.round(p.y);
+      if (p.shape === 'leaf') {
+        ctx.fillRect(px, py, p.size + 1, 2);
+        ctx.fillRect(px + 1, py - 1, Math.max(1, p.size - 1), 1);
+        ctx.fillRect(px + (p.size > 1 ? 1 : 0), py + 2, Math.max(1, p.size - 1), 1);
+      } else {
+        ctx.fillRect(px, py, p.size, p.shape === 'spark' ? 1 + Math.round(p.size * 0.4) : p.size);
+        if (p.shape === 'spark' && p.size > 2) {
+          ctx.fillRect(px + 2, py - 2, 1, 5);
+        }
       }
     }
     ctx.globalAlpha = 1;
@@ -2510,6 +2578,11 @@
     sceneScroll += dx;
     updateNight();
     checkDistanceUnlocks();
+    // 1,000,000,000 m: the desert gives way to the hidden jungle ending.
+    if (distanceMeters() >= JUNGLE_ENDING_M) {
+      triggerJungleEnding();
+      return;
+    }
 
     jumpBuffer = Math.max(0, jumpBuffer - dt);
     updateDino(dt);
@@ -2624,6 +2697,83 @@
     syncHeader();
   }
 
+  function showEndingBanner() {
+    el.endingBanner.classList.remove('hidden');
+    el.endingBanner.classList.remove('is-on');
+    void el.endingBanner.offsetWidth;
+    el.endingBanner.classList.add('is-on');
+    el.endingBanner.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideEndingBanner() {
+    el.endingBanner.classList.remove('is-on');
+    el.endingBanner.classList.add('hidden');
+    el.endingBanner.setAttribute('aria-hidden', 'true');
+  }
+
+  function triggerJungleEnding() {
+    if (state !== 'playing') return;
+    hideUnlockToast();
+    flushProgress();
+    const finalScore = getScore();
+    newBest = finalScore > best;
+    if (newBest) {
+      best = finalScore;
+      try { localStorage.setItem(STORE_KEY, String(best)); } catch (_) { /* ignore */ }
+    }
+    if (!jungleFound) {
+      jungleFound = true;
+      persistJungle();
+    }
+    state = 'ending';
+    stateT = 0;
+    endingShown = false;
+    endingScroll = 0;
+    endingSpeed = 170;
+    endingDustT = 0.08;
+    endingHunterDustT = 0.1;
+    endingLeafT = 0;
+    endingBurstDone = false;
+    stopInputs();
+    blurActive();
+    dino.alt = 0; dino.vy = 0; dino.grounded = true; dino.ducking = false;
+    dino.dead = false; dino.deadT = 0;
+    obstacles = [];
+    eggs = [];
+    floaters = [];
+    particles = [];
+    shake = 0;
+    flash = prefersReduced ? 0.55 : 0.95;
+    flashColor = '232,255,180';
+    el.hud.classList.remove('is-visible');
+    el.hud.setAttribute('aria-hidden', 'true');
+    el.pauseScreen.classList.add('hidden');
+    el.pauseScreen.setAttribute('aria-hidden', 'true');
+    el.overScreen.classList.add('hidden');
+    el.overScreen.setAttribute('aria-hidden', 'true');
+    el.endingScreen.classList.add('hidden');
+    el.endingScreen.setAttribute('aria-hidden', 'true');
+    el.startScreen.classList.add('is-leaving');
+    el.startScreen.setAttribute('aria-hidden', 'true');
+    el.best.textContent = pad5(best);
+    setBestChip(best);
+    // A few celebratory leaves ride the opening flash.
+    if (!prefersReduced) {
+      for (let i = 0; i < 18; i++) {
+        addParticle({
+          x: rand(0, W), y: rand(-10, groundY * 0.4), vx: rand(-40, 10), vy: rand(10, 40), g: 12,
+          life: rand(1.2, 2.6), max: 2.6, size: Math.random() < 0.4 ? 3 : 2,
+          ck: pick(['leaf', 'leafHi', 'leafShade', 'canopyHi']), shape: 'leaf',
+        });
+      }
+    }
+    showEndingBanner();
+    updateStartMeta();
+    syncHeader();
+    sfx.discover();
+    lastTime = performance.now();
+  }
+
   function updateOver(dt) {
     stateT += dt;
     dino.deadT += dt;
@@ -2665,6 +2815,91 @@
     if (night > 0) night = Math.max(0, night - dt * 4);
     updateParticles(dt);
   }
+
+  /* ------------------------------------------------------------------ *
+   *  Special ending: 1,000,000,000 m — the dino runs into a jungle
+   * ------------------------------------------------------------------ */
+  function endingCardTime() {
+    return prefersReduced ? 1.7 : 3.6;
+  }
+
+  function endingPortal(t) {
+    const T = endingCardTime();
+    const grow = smooth(clamp(t / (T * 0.17), 0, 1));
+    const gateX = Math.round(clamp(W * 0.68, 60, W - 58));
+    const halfW = Math.round(clamp(W * 0.085, 24, 44) * (0.6 + 0.4 * grow));
+    const height = Math.round(clamp(H * 0.44, 100, 172) * (0.45 + 0.55 * grow));
+    return { gateX, halfW, height, grow };
+  }
+
+  function updateEnding(dt) {
+    stateT += dt;
+    const T = endingCardTime();
+    const enterStart = T * 0.14;
+    const enterEnd = T * 0.79;
+    const targetSpeed = stateT < enterEnd + T * 0.03
+      ? lerp(175, 330, smooth(clamp(stateT / enterEnd, 0, 1)))
+      : 30;
+    endingSpeed += (targetSpeed - endingSpeed) * Math.min(1, dt * 4.5);
+    endingScroll += endingSpeed * dt;
+
+    const gate = endingPortal(stateT);
+    const u = clamp((stateT - enterStart) / Math.max(0.001, enterEnd - enterStart), 0, 1);
+    const dinoX = lerp(runnerX, gate.gateX - 24, smooth(u));
+
+    // Leafy dust at the dino's heels while it sprints for the jungle gate.
+    if (u > 0 && u < 0.97) {
+      endingDustT -= dt;
+      if (endingDustT <= 0) {
+        endingDustT = 0.065;
+        const ck = Math.random() < 0.35 ? 'leafHi' : (Math.random() < 0.5 ? 'leaf' : 'dust');
+        addParticle({
+          x: dinoX + 8 + rand(-3, 3), y: groundY - 2 + rand(-2, 2),
+          vx: -endingSpeed * 0.22 - rand(0, 22), vy: -rand(6, 30), g: 46,
+          life: rand(0.32, 0.62), max: 0.62, size: Math.random() < 0.3 ? 3 : 2,
+          ck, shape: Math.random() < 0.55 ? 'leaf' : 'square',
+        });
+      }
+    }
+
+    // The ranger's boots kick up a little dust before he gives up the chase.
+    if (stateT < enterStart + (enterEnd - enterStart) * 0.5) {
+      endingHunterDustT -= dt;
+      if (endingHunterDustT <= 0) {
+        endingHunterDustT = 0.1;
+        const hx = Math.max(2, runnerX - HUNTER_GAP);
+        addParticle({
+          x: hx + 12 + rand(-2, 2), y: groundY - 1, vx: -endingSpeed * 0.12 - rand(0, 10),
+          vy: -rand(4, 18), g: 40, life: rand(0.25, 0.45), max: 0.45, size: 2, ck: 'dust', shape: 'square',
+        });
+      }
+    }
+
+    // Ambient jungle leaves drifting across the scene.
+    endingLeafT -= dt;
+    if (endingLeafT <= 0 && !prefersReduced) {
+      endingLeafT = rand(0.07, 0.18);
+      addParticle({
+        x: rand(-10, W + 10), y: rand(-16, groundY * 0.45),
+        vx: -endingSpeed * rand(0.08, 0.24) - rand(4, 18), vy: rand(8, 30), g: 10,
+        life: rand(1.6, 3.0), max: 3.0, size: Math.random() < 0.35 ? 3 : 2,
+        ck: pick(['leaf', 'leafHi', 'leafShade', 'canopyHi']), shape: 'leaf',
+      });
+    }
+
+    // A burst of leaves and light as the dino disappears through the arch.
+    if (!endingBurstDone && stateT >= enterEnd - 0.03) {
+      endingBurstDone = true;
+      burstEndingLeaves(gate.gateX, groundY - gate.height * 0.45);
+      flash = Math.max(flash, prefersReduced ? 0.35 : 0.6);
+      flashColor = '224,255,170';
+    }
+
+    updateParticles(dt);
+    flash = Math.max(0, flash - dt * (prefersReduced ? 3 : 2.2));
+    if (!endingShown && stateT >= T) showEndingCard();
+  }
+
   /* ------------------------------------------------------------------ *
    *  UI state, overlays & HUD
    * ------------------------------------------------------------------ */
@@ -2694,7 +2929,7 @@
   }
 
   function updateHud(force = false) {
-    if (state === 'menu') return;
+    if (state === 'menu' || state === 'ending') return;
     const sc = getScore();
     if (force || sc !== shownScore) {
       el.score.textContent = pad5(sc);
@@ -2703,7 +2938,7 @@
     const hi = Math.max(best, sc);
     if (force || hi !== shownBest) {
       el.best.textContent = pad5(hi);
-      el.bestTop.textContent = pad5(hi);
+      setBestChip(hi);
       shownBest = hi;
     }
     const raw = runDistance / CYCLE_DIST;
@@ -2772,7 +3007,10 @@
     const next = nextSkinUnlock();
     el.startMeta.textContent = next
       ? 'Next: ' + next.name + ' at ' + fmtMeters(next.unlock) + ' m'
-      : 'All ' + SKINS.length + ' dinos unlocked!';
+      : jungleFound
+        ? 'Jungle ending found! 1,000,000,000 m'
+        : 'Next: Jungle ending at 1,000,000,000 m';
+    el.startMeta.classList.toggle('is-jungle', !next && jungleFound);
   }
 
   const LOCK_SVG = '<svg viewBox="0 0 14 16" width="18" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 7V4h1V2h4v2h1v3h2v7H2V7zm2 0h2V4H6z"/></svg>';
@@ -3095,6 +3333,10 @@
     milestone = 0;
     newBest = false;
     overShown = false;
+    endingShown = false;
+    endingBurstDone = false;
+    endingScroll = 0;
+    endingSpeed = 170;
     night = 0;
     shake = 0;
     flash = 0;
@@ -3121,6 +3363,9 @@
     el.overScreen.classList.add('hidden');
     el.newBestFlag.classList.add('hidden');
     el.overScreen.setAttribute('aria-hidden', 'true');
+    el.endingScreen.classList.add('hidden');
+    el.endingScreen.setAttribute('aria-hidden', 'true');
+    hideEndingBanner();
     el.hud.classList.add('is-visible');
     el.hud.setAttribute('aria-hidden', 'false');
 
@@ -3156,6 +3401,34 @@
     try { el.againBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
   }
 
+  function showEndingCard() {
+    if (endingShown) return;
+    endingShown = true;
+    hideEndingBanner();
+    const sc = getScore();
+    el.endingScore.textContent = pad5(sc);
+    el.endingBest.textContent = pad5(best);
+    el.endingEggs.textContent = String(eggCount);
+    el.endingDistance.textContent = fmtMeters(Math.max(JUNGLE_ENDING_M, distanceMeters())) + ' m';
+    el.endingScreen.classList.remove('hidden');
+    el.endingScreen.setAttribute('aria-hidden', 'false');
+    syncHeader();
+    try { el.endingAgainBtn.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    sfx.jungle();
+  }
+
+  function advanceEnding() {
+    if (state !== 'ending' || endingShown) return;
+    stateT = Math.max(stateT, endingCardTime());
+    showEndingCard();
+  }
+
+  function handleEndingAction() {
+    if (state !== 'ending') return;
+    if (!endingShown) { advanceEnding(); return; }
+    if (stateT > endingCardTime() + 0.35) startGame();
+  }
+
   function goMenu() {
     hideDen(false);
     hideUnlockToast();
@@ -3167,6 +3440,8 @@
     state = 'menu';
     stateT = 0;
     overShown = false;
+    endingShown = false;
+    endingBurstDone = false;
     stopInputs();
     blurActive();
     obstacles = [];
@@ -3191,6 +3466,9 @@
     el.pauseScreen.classList.add('hidden');
     el.overScreen.classList.add('hidden');
     el.overScreen.setAttribute('aria-hidden', 'true');
+    el.endingScreen.classList.add('hidden');
+    el.endingScreen.setAttribute('aria-hidden', 'true');
+    hideEndingBanner();
     el.startScreen.classList.remove('is-leaving');
     el.startScreen.removeAttribute('aria-hidden');
     el.hud.classList.remove('is-visible');
@@ -3252,6 +3530,7 @@
   function pressJump() {
     if (denOpen) return;
     if (state === 'menu') { startGame(); return; }
+    if (state === 'ending') { handleEndingAction(); return; }
     if (state === 'over') { if (stateT > 0.55) startGame(); return; }
     if (state !== 'playing') return;
     if (dino.grounded) {
@@ -3262,7 +3541,7 @@
   }
 
   function trialRestart() {
-    if (state === 'playing' || state === 'paused' || (state === 'over' && stateT > 0.25)) {
+    if (state === 'playing' || state === 'paused' || state === 'ending' || (state === 'over' && stateT > 0.25)) {
       startGame();
     }
   }
@@ -3292,6 +3571,10 @@
   }
 
   function render() {
+    if (state === 'ending') {
+      renderEnding();
+      return;
+    }
     const qNight = Math.round(night * 40) / 40;
     const P = skinPalette(mixPalette(qNight), qNight);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -3338,6 +3621,553 @@
   }
 
   /* ------------------------------------------------------------------ *
+   *  1,000,000,000 m jungle ending — canvas scene
+   * ------------------------------------------------------------------ */
+  function junglePalette() {
+    return skinPalette(Object.assign({}, DAY, JUNGLE_LOOK), 0);
+  }
+
+  function archHalfAt(dy, halfW, height) {
+    const archH = Math.min(height, halfW);
+    if (archH <= 0) return 0;
+    if (dy > height - archH) {
+      const tt = clamp((dy - (height - archH) + 0.5) / archH, 0, 1);
+      return halfW * Math.sqrt(Math.max(0, 1 - tt * tt));
+    }
+    return halfW;
+  }
+
+  function fillArchPx(cx, baseY, halfW, height, color) {
+    if (halfW < 1 || height < 1) return;
+    ctx.fillStyle = color;
+    const rows = Math.ceil(height);
+    for (let dy = 0; dy < rows; dy++) {
+      const half = archHalfAt(Math.min(dy + 0.5, height - 0.01), halfW, height);
+      if (half < 0.5) continue;
+      const w = Math.max(1, Math.round(half * 2));
+      ctx.fillRect(Math.round(cx - half), Math.round(baseY - dy - 1), w, 1);
+    }
+  }
+
+  function drawVine(x, y0, len, cols, seed, t, sway) {
+    for (let i = 0; i < len; i += 3) {
+      const wave = Math.sin(t * 1.5 + seed + i * 0.13) * (sway ? 3.5 : 2) * (i / Math.max(1, len));
+      const px = Math.round(x + wave);
+      const py = Math.round(y0 + i);
+      ctx.fillStyle = cols.vineShade;
+      ctx.fillRect(px, py, 2, 3);
+      ctx.fillStyle = cols.vine;
+      ctx.fillRect(px, py, 1, 3);
+      if (i % 12 === 6) {
+        const side = (i % 24 === 6) ? 1 : -1;
+        ctx.fillStyle = cols.vineHi;
+        ctx.fillRect(px + (side > 0 ? 2 : -4), py + 1, 4, 2);
+        ctx.fillStyle = cols.vine;
+        ctx.fillRect(px + (side > 0 ? 1 : -3), py, 2, 2);
+      }
+    }
+  }
+
+  function drawJungleBackdrop(P, t) {
+    drawSky(P);
+    const prevNight = night;
+    night = 0; // the jungle ending always has a clear sun, never the moon
+    drawOrb(P);
+    night = prevNight;
+    // Soft diagonal sun shafts through the canopy.
+    const sx = Math.round(W * 0.74);
+    const sy = Math.round(groundY - (H > 340 ? 155 : 140));
+    ctx.globalAlpha = 0.055;
+    ctx.fillStyle = P.sun;
+    for (let i = 0; i < 5; i++) {
+      const x0 = sx - 130 + i * 28 + Math.sin(t * 0.3 + i * 1.7) * 7;
+      for (let k = 0; k < 10; k++) {
+        const yy = Math.round(40 + k * Math.max(14, groundY * 0.068));
+        if (yy >= groundY) break;
+        ctx.fillRect(Math.round(x0 + k * 15), yy, 7 + k * 2, Math.max(5, Math.round(groundY * 0.036)));
+      }
+    }
+    ctx.globalAlpha = 1;
+    // Warm-green horizon haze behind the treeline.
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = P.sky[P.sky.length - 1];
+    ctx.fillRect(0, groundY - 54, W, 54);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawJungleFarLayer(P, t) {
+    // Distant rounded hills, then a slow layer of far treetops.
+    const hr = clamp(groundY * 0.32, 62, 118);
+    const hillPar = 0.05;
+    const hillSp = 200;
+    const hsc = endingScroll * hillPar;
+    const hBase = Math.floor(hsc / hillSp);
+    const hOff = hsc - hBase * hillSp;
+    for (let n = -1; n <= Math.ceil(W / hillSp) + 1; n++) {
+      const idx = hBase + n;
+      const x = n * hillSp - hOff;
+      fillCirclePx(Math.round(x + 62), groundY + 8, hr, P.farShade);
+      fillCirclePx(Math.round(x + 146), groundY + 14, hr * 0.76, P.farShade);
+      if (hash(idx * 2.3 + 1) > 0.4) {
+        fillCirclePx(Math.round(x + 54), groundY + 2, hr * 0.72, P.far);
+      }
+    }
+
+    const par = 0.14;
+    const sp = 56;
+    const sc = endingScroll * par;
+    const base = Math.floor(sc / sp);
+    const off = sc - base * sp;
+    for (let n = -1; n <= Math.ceil(W / sp) + 1; n++) {
+      const idx = base + n;
+      const x = Math.round(n * sp - off + hash(idx * 1.7 + 3) * 26);
+      const h = clamp(groundY * (0.22 + hash(idx * 2.3 + 7) * 0.22), 48, 168);
+      const r = 15 + hash(idx * 3.1 + 5) * 9;
+      ctx.fillStyle = P.farShade;
+      ctx.fillRect(x - 2, Math.round(groundY - h), 4, Math.ceil(h));
+      fillCirclePx(x, groundY - h, r, P.farShade);
+      fillCirclePx(x - r * 0.6, groundY - h + 5, r * 0.7, P.farShade);
+      fillCirclePx(x + r * 0.62, groundY - h + 4, r * 0.7, P.farShade);
+      fillCirclePx(x - 1, groundY - h - 2, r * 0.8, P.far);
+      fillCirclePx(x - r * 0.42, groundY - h - 5, r * 0.42, P.farHi);
+      fillCirclePx(x + r * 0.3, groundY - h + 1, r * 0.4, P.far);
+    }
+  }
+
+  function drawJungleTree(x, baseY, h, tw, r, P, cols, seed, t, vines) {
+    const topY = baseY - h;
+    // Trunk with highlight, roots and a couple of bark knots.
+    ctx.fillStyle = cols.trunkShade;
+    ctx.fillRect(x - Math.floor(tw / 2), topY, tw, h);
+    ctx.fillStyle = cols.trunk;
+    ctx.fillRect(x - Math.floor(tw / 2) + 1, topY, Math.max(2, tw - 2), h);
+    ctx.fillStyle = cols.trunkHi;
+    ctx.fillRect(x - Math.floor(tw / 2) + 1, topY, Math.max(1, Math.floor(tw * 0.32)), h);
+    ctx.fillStyle = cols.trunkShade;
+    ctx.fillRect(x - Math.floor(tw / 2) - 4, baseY - 4, tw + 8, 4);
+    ctx.fillStyle = cols.trunk;
+    ctx.fillRect(x - Math.floor(tw / 2) - 2, baseY - 7, tw + 4, 4);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = cols.trunkShade;
+      ctx.fillRect(
+        x - 2 + Math.floor(hash(seed + i * 1.7) * 4),
+        topY + 12 + Math.floor(hash(seed + i * 3.1) * Math.max(6, h - 30)),
+        2, 4
+      );
+    }
+    ctx.fillStyle = cols.trunk;
+    ctx.fillRect(x - Math.floor(tw / 2) - 11, topY + Math.round(h * 0.24), 13, 3);
+    ctx.fillRect(x + Math.floor(tw / 2) - 2, topY + Math.round(h * 0.34), 13, 3);
+
+    // Layered canopy puffs.
+    fillCirclePx(x, topY, r, cols.leafShade);
+    fillCirclePx(x - r * 0.62, topY + 7, r * 0.72, cols.leafShade);
+    fillCirclePx(x + r * 0.64, topY + 5, r * 0.74, cols.leafShade);
+    fillCirclePx(x - r * 0.05, topY - r * 0.28, r * 0.88, cols.leaf);
+    fillCirclePx(x - r * 0.62, topY + 3, r * 0.62, cols.leaf);
+    fillCirclePx(x + r * 0.6, topY + 1, r * 0.62, cols.leaf);
+    fillCirclePx(x - r * 0.38, topY - r * 0.35, r * 0.42, cols.leafHi);
+    fillCirclePx(x + r * 0.18, topY - r * 0.45, r * 0.3, cols.leafHi);
+
+    // Chunky square leaf clumps break up the round silhouette.
+    for (let i = 0; i < 10; i++) {
+      const ang = hash(seed * 1.9 + i * 2.3) * TAU;
+      const rad = r * (0.78 + hash(seed + i * 4.1) * 0.34);
+      const lx = Math.round(x + Math.cos(ang) * rad);
+      const ly = Math.round(topY + Math.sin(ang) * rad * 0.78);
+      const s = i % 4 === 0 ? 5 : 4;
+      ctx.fillStyle = i % 3 === 0 ? cols.leafHi : cols.leafShade;
+      ctx.fillRect(lx, ly, s, 3);
+      if (i % 2 === 0) ctx.fillRect(lx + 1, ly - 2, Math.max(2, s - 2), 2);
+    }
+
+    if (vines) {
+      const count = 2 + (Math.floor(seed) & 1);
+      for (let v = 0; v < count; v++) {
+        const vx = x + Math.round((hash(seed + v * 5.3) - 0.5) * r * 1.4);
+        const len = Math.round(22 + hash(seed + v * 7.1 + 2) * 42);
+        drawVine(vx, topY + r * 0.4, len, { vine: cols.vine, vineHi: cols.vineHi, vineShade: cols.vineShade }, seed + v * 3.7, t, false);
+      }
+    }
+  }
+
+  function drawJungleMidLayer(P, t) {
+    const par = 0.34;
+    const sp = 112;
+    const sc = endingScroll * par;
+    const base = Math.floor(sc / sp);
+    const off = sc - base * sp;
+    const cols = {
+      trunk: P.trunk, trunkHi: P.trunkHi, trunkShade: P.trunkShade,
+      leaf: P.mid, leafHi: P.midHi, leafShade: P.midShade,
+      vine: P.vine, vineHi: P.vineHi, vineShade: P.vineShade,
+    };
+    for (let n = -1; n <= Math.ceil(W / sp) + 1; n++) {
+      const idx = base + n;
+      const x = Math.round(n * sp - off + hash(idx * 2.1 + 11) * 44 - 14);
+      if (x < -90 || x > W + 90) continue;
+      const h = Math.round(clamp(groundY * (0.4 + hash(idx * 3.3 + 2) * 0.24), 92, 300));
+      const tw = 8 + Math.floor(hash(idx * 5.1 + 4) * 5);
+      const r = clamp(h * 0.27 + 3, 24, 58);
+      drawJungleTree(x, groundY, h, tw, r, P, cols, idx, t, true);
+    }
+  }
+
+  function drawJungleGround(P, t) {
+    const y = groundY;
+    ctx.fillStyle = P.groundDeep;
+    ctx.fillRect(0, y + 20, W, H - y - 20);
+    ctx.fillStyle = P.groundDark;
+    ctx.fillRect(0, y + 10, W, 10);
+    ctx.fillStyle = P.ground;
+    ctx.fillRect(0, y + 4, W, 10);
+    ctx.fillStyle = P.groundTop;
+    ctx.fillRect(0, y + 1, W, 4);
+    ctx.fillStyle = P.groundHi;
+    ctx.fillRect(0, y + 1, W, 1);
+    ctx.fillStyle = P.groundLine;
+    ctx.fillRect(0, y, W, 1);
+    ctx.fillStyle = P.groundDark;
+    for (let x = 0; x < W; x += 6) ctx.fillRect(x + ((y & 1) ? 0 : 3), y + 11, 3, 1);
+    ctx.fillStyle = P.groundDeep;
+    for (let x = 0; x < W; x += 8) ctx.fillRect(x + ((y & 1) ? 4 : 0), y + 19, 4, 1);
+
+    const sp = 24;
+    const sc = endingScroll;
+    const base = Math.floor(sc / sp);
+    const off = sc - base * sp;
+    for (let n = -1; n <= Math.ceil(W / sp) + 2; n++) {
+      const idx = base + n;
+      const x = Math.round(n * sp - off + hash(idx * 1.9 + 2) * 12);
+      if (x < -8 || x > W + 8) continue;
+      const r = hash(idx * 2.7 + 5);
+      ctx.fillStyle = P.groundTop;
+      ctx.fillRect(x, y - 2, 2, 2);
+      if (r > 0.45) {
+        ctx.fillStyle = P.groundHi;
+        ctx.fillRect(x + 2, y - 3, 1, 2);
+        ctx.fillRect(x - 1, y - 1, 1, 1);
+      }
+      if (r > 0.7) {
+        const fy = y + 3 + Math.floor(hash(idx * 3.1 + 7) * 13);
+        ctx.fillStyle = P.groundDark;
+        ctx.fillRect(x + 2, fy, 1, 5);
+        ctx.fillStyle = (idx % 3 === 0) ? P.flowerBlue : P.flower;
+        ctx.fillRect(x, fy - 2, 5, 3);
+        ctx.fillStyle = P.flowerCore;
+        ctx.fillRect(x + 2, fy - 1, 1, 1);
+      }
+      if (hash(idx * 5.7 + 4) > 0.5) {
+        ctx.fillStyle = P.groundHi;
+        ctx.fillRect(x + 8, y + 7 + Math.floor(hash(idx * 7.1) * 11), 2, 1);
+      }
+      if (hash(idx * 9.3 + 1) > 0.58) {
+        ctx.fillStyle = P.groundDeep;
+        ctx.fillRect(x + 13, y + 14 + Math.floor(hash(idx * 11.7) * 8), 3, 1);
+      }
+    }
+  }
+
+  function drawJungleBushes(P, t) {
+    const par = 0.92;
+    const sp = 84;
+    const sc = endingScroll * par;
+    const base = Math.floor(sc / sp);
+    const off = sc - base * sp;
+    const scale = clamp(groundY / 240, 0.8, 1.35);
+    for (let n = -1; n <= Math.ceil(W / sp) + 1; n++) {
+      const idx = base + n;
+      if (hash(idx * 2.9 + 6) < 0.22) continue;
+      const x = Math.round(n * sp - off + hash(idx * 1.3 + 8) * 30);
+      if (x < -40 || x > W + 40) continue;
+      const s = (0.7 + hash(idx * 4.1 + 2) * 0.7) * scale;
+      const bw = 20 * s, bh = 12 * s;
+      fillCirclePx(x, groundY - Math.round(bh * 0.4), bh, P.canopyShade);
+      fillCirclePx(x - bw * 0.5, groundY - Math.round(bh * 0.3), bh * 0.72, P.canopyShade);
+      fillCirclePx(x + bw * 0.5, groundY - Math.round(bh * 0.25), bh * 0.72, P.canopyShade);
+      fillCirclePx(x - 2, groundY - Math.round(bh * 0.55), bh * 0.78, P.canopyMid);
+      fillCirclePx(x - bw * 0.42, groundY - Math.round(bh * 0.42), bh * 0.5, P.canopy);
+      fillCirclePx(x + bw * 0.4, groundY - Math.round(bh * 0.36), bh * 0.5, P.canopy);
+      fillCirclePx(x - bw * 0.25, groundY - Math.round(bh * 0.65), bh * 0.35, P.canopyHi);
+      if (idx % 3 === 0) {
+        const fx = Math.round(x + bw * 0.2), fy = Math.round(groundY - bh * 0.6);
+        ctx.fillStyle = P.flower;
+        ctx.fillRect(fx, fy, 3, 3);
+        ctx.fillStyle = P.flowerCore;
+        ctx.fillRect(fx + 1, fy + 1, 1, 1);
+      }
+    }
+  }
+
+  function drawJunglePortal(P, cx, baseY, halfW, height, t) {
+    if (height <= 4 || halfW <= 2) return;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+    fillCirclePx(cx, baseY - height * 0.52, halfW * 2.15, P.portalGlow, 0.05);
+    fillCirclePx(cx, baseY - height * 0.52, halfW * 1.7, P.portalGlow, 0.07 + 0.03 * pulse);
+
+    const rim = Math.max(8, Math.round(halfW * 0.34));
+    const outerW = halfW + rim;
+    const outerH = height + rim;
+    // Thick ancient stone arch with a dark outline.
+    fillArchPx(cx, baseY, outerW + 2, outerH + 2, P.trunkDark);
+    fillArchPx(cx, baseY, outerW, outerH, P.rockShade);
+    fillArchPx(cx, baseY, outerW - 2, outerH - 1, P.rock);
+    fillArchPx(cx, baseY, outerW - 5, outerH - 3, P.trunk);
+
+    const rows = Math.ceil(outerH);
+    for (let dy = 0; dy < rows; dy++) {
+      const y = Math.round(baseY - dy - 1);
+      const ho = archHalfAt(Math.min(dy + 0.5, outerH - 0.01), outerW, outerH);
+      if (ho < 1.5) continue;
+      ctx.fillStyle = P.rockHi;
+      ctx.fillRect(Math.round(cx - ho) + 1, y, 2, 1);
+      ctx.fillStyle = P.trunkShade;
+      ctx.fillRect(Math.round(cx + ho) - 3, y, 2, 1);
+      if (dy % 9 === 4) {
+        ctx.fillStyle = P.rockDark;
+        const seg = 4 + Math.floor(hash(dy * 1.7 + 2.3) * 3);
+        ctx.fillRect(Math.round(cx - ho) + 3, y, seg * 2, 1);
+        ctx.fillRect(Math.round(cx + ho) - 3 - seg * 2, y, seg * 2, 1);
+      }
+      if ((dy * 7 + 3) % 23 < 3 && ho > rim + 2) {
+        const side = ((dy >> 3) & 1) ? -1 : 1;
+        const mx = Math.round(cx + side * (ho - rim * 0.45)) - 2;
+        ctx.fillStyle = P.vine;
+        ctx.fillRect(mx, y, 4, 2);
+        if (dy % 2 === 0) {
+          ctx.fillStyle = P.vineHi;
+          ctx.fillRect(mx + 1, y, 2, 1);
+        }
+      }
+    }
+
+    // Glowing rings framing the doorway.
+    fillArchPx(cx, baseY, halfW + 4, height + 4, P.trunkDark);
+    fillArchPx(cx, baseY, halfW + 2, height + 2, P.portalGold);
+    fillArchPx(cx, baseY, halfW, height, P.portalGlow);
+    fillArchPx(cx, baseY, halfW - 3, height - 3, P.portalMid);
+    fillArchPx(cx, baseY, halfW - 6, height - 6, P.portalDeep);
+    const innerW = Math.max(2, halfW - 9);
+    const innerH = Math.max(2, height - 9);
+    fillArchPx(cx, baseY, innerW, innerH, P.portal);
+
+    if (innerW > 5 && innerH > 10) {
+      const cy = baseY - innerH * 0.42;
+      fillCirclePx(cx, cy, innerW * 0.95, P.portalMid, 0.28 + 0.06 * pulse);
+      fillCirclePx(cx, cy, innerW * 0.55, P.portalGlow, 0.10 + 0.05 * pulse);
+      for (let k = 0; k < 3; k++) {
+        const bw = Math.max(1, Math.round(innerW * (0.9 - k * 0.24)));
+        ctx.globalAlpha = 0.26 - k * 0.06 + 0.04 * pulse;
+        ctx.fillStyle = P.portalGlow;
+        ctx.fillRect(cx - bw, Math.round(baseY - 3 - k * 4), bw * 2, 2);
+      }
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 7; i++) {
+        const a = t * (0.6 + hash(i * 3.1 + 1) * 0.7) + hash(i * 5.7 + 2) * TAU;
+        const rr = Math.max(2, innerW - 12) * (0.35 + hash(i * 2.3) * 0.5);
+        const px = Math.round(cx + Math.cos(a) * rr);
+        const py = Math.round(cy + Math.sin(a * 1.3) * Math.max(2, innerH * 0.26));
+        const tw = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(t * 3 + i)), 2);
+        ctx.globalAlpha = tw;
+        ctx.fillStyle = i % 2 ? P.firefly : P.portalGlow;
+        ctx.fillRect(px, py, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Glowing runes set into the stone rim.
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const dy = height * (0.16 + Math.floor(i / 2) * 0.22);
+      const ho = archHalfAt(Math.min(dy, outerH - 0.01), outerW, outerH);
+      const rx = Math.round(cx + side * (ho - rim * 0.55)) - 1;
+      const ry = Math.round(baseY - dy) - 2;
+      ctx.globalAlpha = 0.55 + 0.4 * Math.sin(t * 3 + i * 1.4);
+      ctx.fillStyle = P.portalGold;
+      ctx.fillRect(rx, ry, 3, 3);
+      ctx.fillStyle = P.portalGlow;
+      ctx.fillRect(rx + 1, ry + 1, 1, 1);
+      ctx.globalAlpha = 1;
+    }
+
+    // Vines and moss draped over the arch.
+    const vc = { vine: P.vine, vineHi: P.vineHi, vineShade: P.vineShade };
+    drawVine(Math.round(cx - outerW * 0.66), Math.round(baseY - outerH * 0.6), Math.round(outerH * 0.36), vc, 11.3, t, true);
+    drawVine(Math.round(cx + outerW * 0.58), Math.round(baseY - outerH * 0.72), Math.round(outerH * 0.3), vc, 23.1, t, true);
+    fillCirclePx(cx - outerW * 0.68, baseY - outerH * 0.76, 10, P.canopyShade);
+    fillCirclePx(cx - outerW * 0.68, baseY - outerH * 0.78, 8, P.canopy);
+    fillCirclePx(cx - outerW * 0.74, baseY - outerH * 0.82, 4, P.canopyHi);
+    fillCirclePx(cx + outerW * 0.64, baseY - outerH * 0.8, 11, P.canopyShade);
+    fillCirclePx(cx + outerW * 0.64, baseY - outerH * 0.82, 9, P.canopy);
+    fillCirclePx(cx + outerW * 0.58, baseY - outerH * 0.86, 4, P.canopyHi);
+
+    // Golden keystone at the apex.
+    const ky = Math.round(baseY - outerH - 2);
+    ctx.fillStyle = P.portalGold;
+    ctx.fillRect(cx - 4, ky - 1, 8, 4);
+    ctx.fillRect(cx - 2, ky - 4, 4, 10);
+    ctx.fillStyle = P.portalGlow;
+    ctx.fillRect(cx - 1, ky - 2, 2, 6);
+    ctx.fillRect(cx - 3, ky, 6, 2);
+  }
+
+  function drawLeafMass(cx, cy, r, P, seed, t) {
+    const sway = Math.sin(t * 1.3 + seed) * 1.5;
+    const x = cx + sway;
+    const y = cy;
+    fillCirclePx(x, y, r, P.canopyShade);
+    fillCirclePx(x - r * 0.62, y + r * 0.22, r * 0.72, P.canopyShade);
+    fillCirclePx(x + r * 0.64, y + r * 0.2, r * 0.74, P.canopyShade);
+    fillCirclePx(x - r * 0.04, y - r * 0.18, r * 0.84, P.canopy);
+    fillCirclePx(x - r * 0.55, y + r * 0.06, r * 0.6, P.canopy);
+    fillCirclePx(x + r * 0.52, y + r * 0.04, r * 0.62, P.canopy);
+    fillCirclePx(x - r * 0.32, y - r * 0.34, r * 0.4, P.canopyHi);
+    fillCirclePx(x + r * 0.22, y - r * 0.36, r * 0.3, P.canopyHi);
+    for (let i = 0; i < 8; i++) {
+      const ang = hash(seed * 3.1 + i * 1.7) * Math.PI;
+      const rad = r * (0.86 + hash(seed + i * 2.9) * 0.25);
+      const lx = Math.round(x + Math.cos(ang) * rad - 3);
+      const ly = Math.round(y + Math.sin(ang) * rad * 0.78);
+      ctx.fillStyle = i % 3 === 0 ? P.canopyHi : (i % 2 ? P.canopy : P.canopyShade);
+      ctx.fillRect(lx, ly, 6, 3);
+      ctx.fillRect(lx + 1, ly + 3, 4, 2);
+    }
+  }
+
+  function drawJungleForeground(P, t) {
+    const r = clamp(W * 0.065, 18, 38);
+    const sway = Math.sin(t * 1.2) * 2;
+    // Framing canopy in the top corners.
+    drawLeafMass(-4 + sway * 0.3, 4, r * 1.15, P, 1.3, t);
+    drawLeafMass(W * 0.07 + sway * 0.5, -r * 0.15, r * 0.9, P, 4.1, t);
+    drawLeafMass(W * 0.16 + sway * 0.7, -r * 0.55, r * 0.72, P, 7.7, t);
+    drawLeafMass(W + 4 - sway * 0.3, 5, r * 1.2, P, 2.9, t);
+    drawLeafMass(W * 0.93 - sway * 0.5, -r * 0.12, r * 0.94, P, 6.3, t);
+    drawLeafMass(W * 0.84 - sway * 0.7, -r * 0.55, r * 0.74, P, 9.1, t);
+
+    const vc = { vine: P.vine, vineHi: P.vineHi, vineShade: P.vineShade };
+    const vLen = clamp(H * 0.16, 30, 72);
+    drawVine(Math.round(W * 0.055), 4, vLen, vc, 5.1, t, true);
+    drawVine(Math.round(W * 0.115), 2, Math.round(vLen * 0.72), vc, 9.7, t, true);
+    drawVine(Math.round(W * 0.885), 2, Math.round(vLen * 0.74), vc, 14.3, t, true);
+    drawVine(Math.round(W * 0.945), 4, vLen, vc, 18.9, t, true);
+
+    // Little fern tufts in the bottom corners.
+    const fr = clamp(W * 0.035, 10, 18);
+    fillCirclePx(0, H - 2, fr * 1.2, P.canopyShade);
+    fillCirclePx(fr * 0.45, H - fr * 0.55, fr, P.canopy);
+    fillCirclePx(fr * 0.3, H - fr * 0.8, fr * 0.45, P.canopyHi);
+    fillCirclePx(W, H - 2, fr * 1.2, P.canopyShade);
+    fillCirclePx(W - fr * 0.45, H - fr * 0.55, fr, P.canopy);
+    fillCirclePx(W - fr * 0.3, H - fr * 0.8, fr * 0.45, P.canopyHi);
+  }
+
+  function drawFireflies(P, t, gateX) {
+    for (let i = 0; i < 18; i++) {
+      const s1 = i * 3.7 + 1.3;
+      const homeX = i < 9 ? gateX + (hash(s1) - 0.5) * 90 : hash(s1 + 2.1) * W;
+      const baseYy = groundY - 14 - hash(s1 + 4.3) * clamp(groundY * 0.62, 90, 260);
+      const x = homeX + Math.sin(t * (0.7 + hash(s1 + 1.1) * 0.9) + i * 2.1) * (8 + hash(s1 + 6.7) * 20);
+      const y = baseYy + Math.cos(t * (0.6 + hash(s1 + 3.4) * 0.8) + i * 1.3) * 8;
+      const blink = 0.25 + 0.75 * Math.pow(Math.abs(Math.sin(t * (1.3 + hash(s1 + 5.2) * 1.4) + i)), 2);
+      const px = Math.round(x), py = Math.round(y);
+      fillCirclePx(px, py, 5, P.fireflyGlow, 0.10 * blink);
+      fillCirclePx(px, py, 2, P.fireflyGlow, 0.25 * blink);
+      ctx.globalAlpha = blink;
+      ctx.fillStyle = P.firefly;
+      ctx.fillRect(px, py, 2, 2);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function burstEndingLeaves(x, y) {
+    const cols = ['leaf', 'leafHi', 'leafShade', 'portalGlow', 'firefly', 'canopyHi'];
+    const n = prefersReduced ? 10 : 26;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rand(-0.3, 0.3);
+      const sp = rand(35, 150);
+      addParticle({
+        x: x + rand(-14, 14), y: y + rand(-18, 18),
+        vx: Math.cos(a) * sp * 0.9, vy: Math.sin(a) * sp - 20, g: 120,
+        life: rand(0.5, 1.1), max: 1.1, size: Math.random() < 0.4 ? 3 : 2,
+        ck: cols[i % cols.length], shape: Math.random() < 0.6 ? 'leaf' : 'spark',
+      });
+    }
+  }
+
+  function renderEnding() {
+    const P = junglePalette();
+    const t = stateT;
+    const T = endingCardTime();
+    const gate = endingPortal(t);
+    const enterStart = T * 0.14;
+    const enterEnd = T * 0.79;
+    const u = clamp((t - enterStart) / Math.max(0.001, enterEnd - enterStart), 0, 1);
+    const dinoX = Math.round(lerp(runnerX, gate.gateX - 24, smooth(u)));
+    const dinoFade = 1 - smooth(clamp((u - 0.86) / 0.14, 0, 1));
+    const dinoGone = t >= enterEnd || dinoFade <= 0.02;
+    const hx0 = Math.max(2, runnerX - HUNTER_GAP);
+    const hMoveEnd = enterStart + (enterEnd - enterStart) * 0.5;
+    const hTarget = Math.min(hx0 + 18, Math.max(6, gate.gateX - 24 - 74));
+    const hunterX = Math.round(lerp(hx0, hTarget, smooth(clamp((t - enterStart) / Math.max(0.001, hMoveEnd - enterStart), 0, 1))));
+    const hunterMoving = t < hMoveEnd;
+    const hPose = hunterMoving ? (Math.floor(t * 11) % 2 === 0 ? 'runA' : 'runB') : 'idle';
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = false;
+
+    drawJungleBackdrop(P, t);
+    drawJungleFarLayer(P, t);
+    drawJungleMidLayer(P, t);
+    drawJungleGround(P, t);
+    drawJungleBushes(P, t);
+    drawJunglePortal(P, gate.gateX, groundY, gate.halfW, gate.height, t);
+
+    // Ground shadows.
+    if (hunterX > -52 && hunterX < W + 12) {
+      ctx.fillStyle = 'rgba(6,24,24,.22)';
+      ctx.fillRect(hunterX + 8, groundY + 2, 26, 2);
+      ctx.fillRect(hunterX + 12, groundY + 4, 16, 1);
+    }
+    if (!dinoGone) {
+      ctx.fillStyle = 'rgba(6,24,24,' + (0.22 * dinoFade).toFixed(3) + ')';
+      ctx.fillRect(dinoX + 9, groundY + 2, 30, 2);
+      ctx.fillRect(dinoX + 13, groundY + 4, 20, 1);
+    }
+
+    // The ranger tries to keep up, then stops and watches from the left.
+    if (hunterX > -54 && hunterX < W + 12) {
+      const top = groundY - 46;
+      const chaser = currentChaser();
+      drawHunterAccessory(hunterX, top, 'back', P, chaser);
+      drawHunterBackArm(hunterX, top, hPose, P);
+      drawParsed(parseSprite('hunter_' + hPose, HUNTER_ROWS[hPose], HUNTER_MAP), hunterX, top, P, HUNTER_MAP);
+      drawHunterAccessory(hunterX, top, 'front', P, chaser);
+      drawHunterNet(hunterX, top, hunterMoving ? -22 - Math.sin(t * 11) * 5 : -8 + Math.sin(animT * 2) * 2, P);
+    }
+
+    // The dino sprints for the glowing arch and vanishes into the jungle.
+    if (!dinoGone) {
+      const pose = Math.floor(t * 12) % 2 === 0 ? 'runA' : 'runB';
+      const top = groundY - 48;
+      ctx.globalAlpha = dinoFade;
+      drawCharacterOn(ctx, currentSkin(), dinoX, top, P, { duck: false, pose, dead: false, blink: false });
+      drawScarfOn(ctx, P, dinoX + 18, top + 12, 0.16, 1.1, animT);
+      ctx.globalAlpha = 1;
+    }
+
+    drawParticles(P);
+    drawJungleForeground(P, t);
+    drawFireflies(P, t, gate.gateX);
+
+    if (flash > 0.005) {
+      ctx.fillStyle = `rgba(${flashColor},${Math.min(0.78, flash * 0.82).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
    *  Main loop
    * ------------------------------------------------------------------ */
   function frame(now) {
@@ -3365,6 +4195,10 @@
       const st = Math.min(dt, 0.085);
       animT += st;
       updateOver(st);
+    } else if (state === 'ending') {
+      const st = Math.min(dt, 0.085);
+      animT += st;
+      updateEnding(st);
     }
 
     updateHud();
@@ -3413,6 +4247,9 @@
     bindClick(el.customizeBtn, () => showDen(el.customizeBtn));
     bindClick(el.overDenBtn, () => showDen(el.overDenBtn));
     bindClick(el.overUnlockBtn, () => showDen(el.overUnlockBtn));
+    bindClick(el.endingAgainBtn, () => { if (state === 'ending') startGame(); });
+    bindClick(el.endingDenBtn, () => showDen(el.endingDenBtn));
+    bindClick(el.endingMenuBtn, goMenu);
     bindClick(el.denCloseBtn, () => hideDen());
     el.denTabs.forEach((tabBtn, idx) => {
       tabBtn.addEventListener('click', (e) => {
@@ -3484,6 +4321,10 @@
         if (!(e.target.closest && e.target.closest('.overlay')) && stateT > 0.55) startGame();
         return;
       }
+      if (state === 'ending') {
+        if (!(e.target.closest && e.target.closest('.overlay'))) handleEndingAction();
+        return;
+      }
       if (state !== 'playing' || activePointer !== null) return;
 
       e.preventDefault();
@@ -3544,6 +4385,7 @@
           if (state === 'menu') startGame();
           else if (state === 'playing') pressJump();
           else if (state === 'paused') resumeGame();
+          else if (state === 'ending') handleEndingAction();
           else if (state === 'over' && stateT > 0.55) startGame();
           return;
         }
@@ -3581,7 +4423,7 @@
       }
       if (code === 'KeyR') {
         if (e.repeat) return;
-        if (state === 'playing' || state === 'paused' || state === 'over') {
+        if (state === 'playing' || state === 'paused' || state === 'ending' || state === 'over') {
           e.preventDefault();
           trialRestart();
         }
@@ -3632,7 +4474,7 @@
 
   function boot() {
     best = Math.max(0, Math.floor(best || 0));
-    el.bestTop.textContent = pad5(best);
+    setBestChip(best);
     el.best.textContent = pad5(best);
     syncSoundUI();
     resize();
@@ -3663,6 +4505,8 @@
             bestDistance, skin: currentSkinId, dye: currentDyeId, chaserSkin: currentChaserId, denTab,
             denOpen, toastOn: unlockToastT > 0, distanceToHunter: runnerX - hunterDrawX(),
             night, eggCount, bonusScore, nightLabel: el.mode.textContent, overShown, obstacleCount,
+            endingShown, jungleFound, endingTime: state === 'ending' ? stateT : 0,
+            endingBannerOn: el.endingBanner.classList.contains('is-on'),
             skins: SKINS.map((s) => ({ id: s.id, name: s.name, unlock: s.unlock, unlocked: isSkinUnlocked(s.id), selected: s.id === currentSkinId })),
             dyes: DYES.map((d) => ({ id: d.id, name: d.name, unlock: d.unlock, unlocked: isDyeUnlocked(d.id), selected: d.id === currentDyeId })),
             chasers: CHASERS.map((c) => ({ id: c.id, name: c.name, unlock: c.unlock, unlocked: isChaserUnlocked(c.id), selected: c.id === currentChaserId })),
@@ -3713,6 +4557,21 @@
         closeDen() { hideDen(); },
         setTimer(sec) { spawnTimer = sec; },
         clear() { obstacles = []; eggs = []; },
+        setDistance(m) {
+          runDistance = Math.max(0, Number(m) || 0) * 2;
+          sceneScroll = runDistance;
+          updateNight();
+          return distanceMeters();
+        },
+        ending() {
+          if (state !== 'playing') startGame();
+          runDistance = Math.max(runDistance, JUNGLE_ENDING_M * 2);
+          sceneScroll = runDistance;
+          updateNight();
+          triggerJungleEnding();
+          return api.snapshot;
+        },
+        finishEnding() { advanceEnding(); return api.snapshot; },
         skip(seconds) {
           const n = Math.ceil(seconds / STEP);
           for (let i = 0; i < n && state === 'playing'; i++) stepPlaying(STEP);
