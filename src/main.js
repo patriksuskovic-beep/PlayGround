@@ -2044,14 +2044,21 @@ function updateGarageCamera(dt) {
   garageCam.idle += dt;
   if (!garageCam.dragging && garageCam.idle > 1.4) garageCam.yaw += dt * 0.14;
   const w = window.innerWidth, h = window.innerHeight;
-  const mobile = w <= 760;
+  const mobile = w <= 900;
+  const landMobile = mobile && w > h && h <= 540;
   const target = _v1.set(0, 101.25, -170);
-  // Fit the whole rig into the free area beside (desktop) or above (mobile) the build panel.
+  // Fit the whole rig into the free area beside (desktop / short landscape) or above (portrait) the build panel.
   const pr = garagePanelEl ? garagePanelEl.getBoundingClientRect() : null;
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   const zoom = garageCam.dist / 14.2;
   let dist, offX = 0, offY = 0;
-  if (mobile) {
+  if (landMobile) {
+    const panelRight = pr ? pr.right : w * 0.64 + 8;
+    const freeW = Math.max(120, w - panelRight - 6);
+    const fit = clamp(8.7 * h / (2 * tanHalf * freeW * 0.92), 16, 90);
+    dist = fit * zoom;
+    offX = -((panelRight + w) / 2 - w / 2);
+  } else if (mobile) {
     const freeTop = pr ? Math.max(140, pr.top - 4) : h * 0.34;
     const fit = clamp(8.7 * h / (2 * tanHalf * freeTop * 0.72), 16, 90);
     dist = fit * zoom;

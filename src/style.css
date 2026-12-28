@@ -697,8 +697,13 @@ body.touch #hud:not(.hidden) .touch-controls { display: flex; }
   .alert-top strong { font-size: 17px; }
   #alertSub { display: none; }
 }
-@media (max-width: 760px) {
-  /* garage: preview on top, scrollable build panel below */
+/* Narrow desktops: drop the caption detail line so it never runs under the bay panel. */
+@media (min-width: 901px) and (max-width: 1040px) {
+  .preview-caption small { display: none; }
+}
+
+/* Tablet / phone garage: preview on top, scrollable build panel below. */
+@media (max-width: 900px) {
   .garage-panel {
     left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 66vh; max-height: 66dvh;
     padding: 12px; border-radius: 14px;
@@ -720,7 +725,9 @@ body.touch #hud:not(.hidden) .touch-controls { display: flex; }
   .preview-caption strong { font-size: 22px; }
   .preview-caption small { display: none; }
   .preview-caption #rigCode { margin-bottom: 5px; font-size: 10px; padding: 3px 7px; }
+}
 
+@media (max-width: 760px) {
   /* landing */
   #landing { padding: 14px 16px 12px; background: linear-gradient(180deg, rgba(4, 11, 15, 0.72) 0%, rgba(4, 11, 15, 0.5) 34%, rgba(4, 11, 15, 0.9) 100%); }
   .lede { font-size: 12.5px; line-height: 1.55; }
@@ -743,7 +750,7 @@ body.touch #hud:not(.hidden) .touch-controls { display: flex; }
   .mini-legend { display: none; }
   .hud-tr .icon-btn { width: 36px; height: 36px; }
   .hud-telemetry {
-    right: 8px; top: 130px; bottom: auto; width: 124px; padding: 7px 8px 8px; gap: 6px; border-radius: 10px;
+    right: 8px; top: 164px; bottom: auto; width: 124px; padding: 7px 8px 8px; gap: 6px; border-radius: 10px;
   }
   .speedo { padding-bottom: 5px; }
   .speedo strong { font-size: 28px; min-width: 40px; }
@@ -878,6 +885,48 @@ body.touch #hud:not(.hidden) .touch-controls { display: flex; }
   .landing-main { padding: 1vh 0; }
   .lede { margin-bottom: 12px; }
   .feature-chips { margin-top: 12px; }
+}
+/* Short phones in landscape: keep the bay panel on the left and frame the rig on the right. */
+@media (max-width: 900px) and (max-height: 540px) and (orientation: landscape) {
+  .garage-panel {
+    left: 8px; right: auto; top: 8px; bottom: 8px; width: min(64vw, 430px); max-height: none;
+    padding: 10px 11px; border-radius: 13px;
+  }
+  .garage-head h2 { font-size: 21px; }
+  .garage-head .kicker { font-size: 9px; }
+  .funds { padding: 5px 9px 6px; border-radius: 8px; }
+  .funds span { font-size: 7.5px; letter-spacing: 0.1em; }
+  .funds strong { font-size: 22px; }
+  .build-layout { gap: 8px; margin-top: 6px; overflow: hidden; }
+  .grid-col { flex: 0 0 48%; }
+  .grid-topline { margin-bottom: 3px; font-size: 8px; letter-spacing: 0.08em; }
+  .build-grid { min-height: 0; gap: 3px; }
+  .cell { border-radius: 5px; }
+  .cell-glyph { font-size: 13px; }
+  .grid-legend { display: none; }
+  .build-side { flex: 1 1 50%; overflow-y: auto; }
+  .palette { grid-template-columns: 1fr; gap: 3px; }
+  .palette-item { padding: 3px 5px; gap: 5px; border-radius: 6px; }
+  .p-swatch { width: 22px; height: 22px; flex-basis: 22px; font-size: 13px; }
+  .p-desc { display: none; }
+  .p-name { font-size: 10.5px; }
+  .side-title { font-size: 12px; margin-bottom: 3px; }
+  .side-title:not(:first-child) { margin-top: 5px; }
+  .garage-foot { flex-wrap: nowrap; margin-top: 6px; padding-top: 6px; gap: 4px; }
+  .garage-foot .btn.small { padding: 5px 6px; font-size: 11.5px; }
+  .deploy-wrap { flex: 0 0 auto; gap: 0; margin-left: auto; }
+  .deploy-note { display: none; }
+  #btnDeploy { padding: 8px 9px; font-size: 15px; gap: 6px; }
+  #btnDeploy svg { width: 15px; height: 15px; }
+  .preview-chip { display: none; }
+  .preview-caption { top: auto; bottom: 8px; right: 8px; }
+  .preview-caption strong { font-size: 17px; }
+  .preview-caption #rigCode { margin-bottom: 3px; font-size: 8.5px; padding: 2px 6px; }
+}
+/* Short portrait phones: tighten vertical spacing so prompt + alert clear the controls. */
+@media (max-width: 760px) and (max-height: 650px) and (orientation: portrait) {
+  .action-prompt { bottom: calc(196px + env(safe-area-inset-bottom)); }
+  .hud-alert { bottom: calc(136px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
