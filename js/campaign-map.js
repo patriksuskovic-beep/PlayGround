@@ -829,7 +829,7 @@ export class CampaignMap {
     const player = state.playerFaction
     const armyGroups = new Map()
     for (const a of state.armies) {
-      if (!a.units.length) continue
+      if (!a.units.length && !a.emptyHost) continue
       if (!armyGroups.has(a.regionId)) armyGroups.set(a.regionId, [])
       armyGroups.get(a.regionId).push(a)
     }
@@ -942,11 +942,29 @@ export class CampaignMap {
         ctx.lineWidth = 2.6; ctx.strokeStyle = af.bright || af.color
         ctx.stroke()
         ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,235,190,.25)'; ctx.beginPath(); ctx.arc(0, 0, R2 - 2.5, 0, Math.PI * 2); ctx.stroke()
-        // dinosaur portrait
-        ctx.save()
-        ctx.beginPath(); ctx.arc(0, 0, R2 - 1.5, 0, Math.PI * 2); ctx.clip()
-        drawDino(ctx, army.units[0].type, -R2 * 0.05, R2 * 0.48, army.faction === player ? 1 : -1, R2 / 48, t, i * 1.7, { pal, moving: false })
-        ctx.restore()
+        // dinosaur portrait (or tent glyph for a freshly mustered empty host)
+        if (army.units.length) {
+          ctx.save()
+          ctx.beginPath(); ctx.arc(0, 0, R2 - 1.5, 0, Math.PI * 2); ctx.clip()
+          drawDino(ctx, army.units[0].type, -R2 * 0.05, R2 * 0.48, army.faction === player ? 1 : -1, R2 / 48, t, i * 1.7, { pal, moving: false })
+          ctx.restore()
+        } else {
+          ctx.save()
+          ctx.strokeStyle = af.bright || af.color || '#d8c697'
+          ctx.fillStyle = af.bright || af.color || '#d8c697'
+          ctx.lineWidth = 1.9
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          const u = R2 * 0.52
+          ctx.beginPath()
+          ctx.moveTo(-u, u * 0.72); ctx.lineTo(0, -u * 0.72); ctx.lineTo(u, u * 0.72)
+          ctx.moveTo(0, -u * 0.72); ctx.lineTo(0, u * 0.72)
+          ctx.stroke()
+          ctx.font = `700 ${Math.round(R2 * 0.62)}px "Barlow Condensed", sans-serif`
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+          ctx.fillText('+', u * 1.02, -u * 0.7)
+          ctx.restore()
+        }
         // stack badge
         if (army.units.length > 1) {
           ctx.beginPath(); ctx.arc(R2 * 0.78, R2 * 0.72, 8.5, 0, Math.PI * 2); ctx.fillStyle = '#f3d593'; ctx.fill()

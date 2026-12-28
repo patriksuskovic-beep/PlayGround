@@ -241,7 +241,7 @@ export function getArmyPower(army) {
 }
 
 export function getArmiesAt(state, regionId, factionId = null) {
-  return state.armies.filter(a => a.regionId === regionId && (!factionId || a.faction === factionId) && a.units.length > 0)
+  return state.armies.filter(a => a.regionId === regionId && (!factionId || a.faction === factionId))
 }
 
 export function getArmy(state, armyId) {
@@ -271,7 +271,7 @@ export function getGarrisonPower(state, regionId) {
 }
 
 export function getArmyCount(state, factionId) {
-  return state.armies.filter(a => a.faction === factionId && a.units.length > 0).length
+  return state.armies.filter(a => a.faction === factionId).length
 }
 
 function nextArmyName(state, factionId) {
@@ -296,6 +296,7 @@ export function musterHost(state, regionId, factionId = state.playerFaction) {
     regionId,
     moves: maxMovesFor(factionId),
     units: [],
+    emptyHost: true,
   }
   state.armies.push(army)
   if (factionId === state.playerFaction) addLog(state, `A new host is mustered at ${REGION_MAP[regionId].name}.`, 'army')
@@ -317,6 +318,7 @@ export function recruitUnit(state, armyId, unitType, factionId = state.playerFac
   const army = getArmy(state, armyId)
   const def = UNITS[unitType]
   if (!army) return { ok: false, reason: 'No host selected.' }
+  if (army.faction !== factionId) return { ok: false, reason: 'You can only recruit for your own host.' }
   if (!def) return { ok: false, reason: 'Unknown regiment.' }
   const roster = factionOf(army.faction).roster || []
   if (!roster.includes(unitType)) return { ok: false, reason: 'Not available to your empire.' }
@@ -327,6 +329,7 @@ export function recruitUnit(state, armyId, unitType, factionId = state.playerFac
   if (state.amber < cost) return { ok: false, reason: 'Not enough amber.' }
   state.amber -= cost
   army.units.push({ type: unitType, hp: 100 })
+  delete army.emptyHost
   if (army.faction === state.playerFaction) addLog(state, `${def.name} joins ${army.name} in ${REGION_MAP[army.regionId].name}.`, 'army')
   return { ok: true, cost }
 }
@@ -348,8 +351,13 @@ export function resetMoves(state, factionId) {
 }
 
 export function cleanupArmies(state) {
-  for (const a of state.armies) a.units = a.units.filter(u => u.hp >= 10)
-  state.armies = state.armies.filter(a => a.units.length > 0)
+  for (const a of state.armies) {
+    a.units = a.units.filter(u => u.hp >= 10)
+    if (a.units.length) delete a.emptyHost
+  }
+  // Freshly mustered hosts stay on the map (awaiting recruits) while their province is held.
+  state.armies = state.armies.filter(a =>
+    a.units.length > 0 || (a.emptyHost && state.regions[a.regionId]?.owner === a.faction))
   if (state.selection.armyId && !state.armies.some(a => a.id === state.selection.armyId)) state.selection.armyId = null
 }
 
@@ -459,7 +467,7 @@ function collectAttackRoster(army) {
 }
 
 function defenderNameFor(state, regionId, factionId) {
-  const armies = factionId === 'wild' ? [] : getArmiesAt(state, regionId, factionId)
+  const armies = factionId === 'wild' ? [] : getArmiesAt(state, regionId, factionId).filter(a => a.units.length > 0)
   if (!armies.length) return `${factionOf(factionId).short} Garrison`
   if (armies.length === 1) return `${armies[0].name} & Garrison`
   return `${armies[0].name} & Allies`

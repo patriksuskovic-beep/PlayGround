@@ -861,6 +861,8 @@ kbd {
   border: 1px solid color-mix(in srgb, var(--ac) 36%, transparent);
 }
 .ar-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ar-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--ac, var(--gold)); }
+.ar-empty svg { width: 26px; height: 26px; opacity: 0.88; }
 .ar-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ar-info b {
   font-family: var(--font-cond);
