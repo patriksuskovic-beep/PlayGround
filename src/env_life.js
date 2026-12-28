@@ -13,20 +13,21 @@ function zoneHit(x, z, cx, cz, rx, rz) {
 export function makeBlocker(opts = {}) {
   const padMargin = opts.padMargin ?? 2.0;
   const allowPaddocks = !!opts.allowPaddocks;
+  const L = LOCATIONS;
   return function blocked(x, z, checkPaddocks = true) {
     for (const p of PADDOCK_DEFS) {
       const d = Math.hypot(x - p.x, z - p.z);
-      if (checkPaddocks && !allowPaddocks && d < p.r + 2.6) return true;
+      if (checkPaddocks && !allowPaddocks && d < p.r + 2.8) return true;
     }
     if (distToRoad(x, z) < padMargin + 1.5) return true;
-    if (zoneHit(x, z, -48, 38.8, 10.2, 7.2)) return true;
-    if (zoneHit(x, z, 43, 40.6, 12.6, 9.2)) return true;
-    if (Math.hypot(x - 43, z - 33.5) < 8.0) return true;
-    if (zoneHit(x, z, -51, -39, 10.2, 8.0)) return true;
-    if (Math.hypot(x - -45.3, z - -30.3) < 4.8) return true;
-    if (Math.hypot(x - 47, z - -35) < 12.2) return true;
-    if (Math.hypot(x - 59, z - 21) < 7.5) return true;
-    if (Math.hypot(x - -43.4, z - 32.2) < 3.8) return true;
+    if (zoneHit(x, z, L.garage.x, L.garage.z - 1.2, 11.2, 7.8)) return true;      // HQ + apron
+    if (zoneHit(x, z, L.visitor.x, L.visitor.z, 13.8, 8.6)) return true;          // Visitor Center
+    if (Math.hypot(x - L.visitorPlaza.x, z - L.visitorPlaza.z) < 9.8) return true;
+    if (zoneHit(x, z, L.power.x, L.power.z, 11.6, 8.8)) return true;              // Power Station
+    if (Math.hypot(x - L.powerConsole.x, z - L.powerConsole.z) < 5.6) return true;
+    if (Math.hypot(x - L.aviary.x, z - L.aviary.z) < 13.2) return true;
+    if (Math.hypot(x - L.helipad.x, z - L.helipad.z) < 8.2) return true;
+    if (Math.hypot(x - L.service.x, z - L.service.z) < 5.4) return true;
     return false;
   };
 }
@@ -62,18 +63,18 @@ export function addFoliage(env) {
   // ---------------- palm trees ----------------
   const palmSpots = [];
   // hand-placed accents framing the visitor plaza and garage
-  [[35.1, 35.5], [50.8, 35.3], [43.8, 30.4], [-55.4, 34.8], [-40.7, 34.9], [38.6, -23.4], [-41.5, -25.0]].forEach(([x, z]) => {
+  [[93.5, 78.0], [111.0, 78.2], [103.8, 73.0], [-114.0, 69.2], [-97.0, 69.2], [96.0, -68.5], [-108.5, -72.0], [104.0, -68.5], [118.0, 82.5]].forEach(([x, z]) => {
     if (insideIsland(x, z, 0.97) && distToRoad(x, z) > 3.3) palmSpots.push({ x, z, h: 5.0 + rng() * 1.4, lean: (rng() - 0.5) * 0.22, rot: rng() * 6.28 });
   });
-  for (let tries = 0; tries < 1500 && palmSpots.length < 50; tries++) {
+  for (let tries = 0; tries < 5200 && palmSpots.length < 118; tries++) {
     const a = rng() * Math.PI * 2;
     const rad = 0.22 + Math.sqrt(rng()) * 0.75;
     const x = Math.cos(a) * ISLAND.rx * rad;
     const z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (!insideIsland(x, z, 0.965)) continue;
     if (blockedStrict(x, z)) continue;
-    if (Math.hypot(x - LOCATIONS.volcano.x, z - LOCATIONS.volcano.z) < 16) continue;
-    if (palmSpots.some((p) => Math.hypot(p.x - x, p.z - z) < 3.2)) continue;
+    if (Math.hypot(x - LOCATIONS.volcano.x, z - LOCATIONS.volcano.z) < 22) continue;
+    if (palmSpots.some((p) => Math.hypot(p.x - x, p.z - z) < 4.6)) continue;
     palmSpots.push({ x, z, h: 4.4 + rng() * 2.3, lean: (rng() - 0.5) * 0.24, rot: rng() * 6.28 });
   }
   const trunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 1, 6, 4);
@@ -123,15 +124,15 @@ export function addFoliage(env) {
 
   // ---------------- round jungle trees ----------------
   const trees = [];
-  for (let tries = 0; tries < 2400 && trees.length < 150; tries++) {
+  for (let tries = 0; tries < 8000 && trees.length < 320; tries++) {
     const a = rng() * Math.PI * 2;
     const rad = 0.3 + Math.sqrt(rng()) * 0.67;
     const x = Math.cos(a) * ISLAND.rx * rad;
     const z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (!insideIsland(x, z, 0.975)) continue;
     if (blockedStrict(x, z)) continue;
-    if (Math.hypot(x - LOCATIONS.volcano.x, z - LOCATIONS.volcano.z) < 18) continue;
-    if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.5)) continue;
+    if (Math.hypot(x - LOCATIONS.volcano.x, z - LOCATIONS.volcano.z) < 24) continue;
+    if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 3.8)) continue;
     // more density near perimeter: reject some interior picks
     const edge = (x / ISLAND.rx) ** 2 + ((z - ISLAND.cz) / ISLAND.rz) ** 2;
     if (edge < 0.35 && rng() > 0.36) continue;
@@ -167,13 +168,13 @@ export function addFoliage(env) {
   // ---------------- ferns / bushes ----------------
   const bushes = [];
   const blockedBush = makeBlocker({ allowPaddocks: true, padMargin: 0.6 });
-  for (let tries = 0; tries < 3200 && bushes.length < 230; tries++) {
+  for (let tries = 0; tries < 11000 && bushes.length < 520; tries++) {
     const a = rng() * Math.PI * 2, rad = Math.sqrt(rng()) * 0.94;
     const x = Math.cos(a) * ISLAND.rx * rad;
     const z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (!insideIsland(x, z, 0.96)) continue;
     if (blockedBush(x, z)) continue;
-    if (Math.hypot(x - 43, z - 33.5) < 7) continue;
+    if (Math.hypot(x - LOCATIONS.visitorPlaza.x, z - LOCATIONS.visitorPlaza.z) < 10) continue;
     bushes.push({ x, z, s: 0.45 + rng() * 0.9, h: 0.55 + rng() * 0.6, rot: rng() * 6.28 });
   }
   const bushGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -196,17 +197,17 @@ export function addFoliage(env) {
   // ---------------- rocks ----------------
   const rocks = [];
   const blockedRock = makeBlocker({ allowPaddocks: true, padMargin: 1.5 });
-  for (let tries = 0; tries < 900 && rocks.length < 46; tries++) {
+  for (let tries = 0; tries < 3200 && rocks.length < 112; tries++) {
     const a = rng() * Math.PI * 2, rad = Math.sqrt(rng()) * 0.97;
     const x = Math.cos(a) * ISLAND.rx * rad;
     const z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (!insideIsland(x, z, 0.965)) continue;
     if (blockedRock(x, z)) continue;
-    if (Math.hypot(x - 43, z - 33.5) < 7) continue;
+    if (Math.hypot(x - LOCATIONS.visitorPlaza.x, z - LOCATIONS.visitorPlaza.z) < 10) continue;
     rocks.push({ x, z, s: 0.5 + rng() * 1.35, rot: rng() * 6.28 });
   }
   // hero rocks inside enclosures / pond edge
-  [[-35.2, -8.2, 0.75], [-31.8, -9.2, 0.5], [29.5, -5.0, 0.9], [7.2, -35.8, 1.0], [-8.2, -30.5, 0.8]].forEach(([x, z, s]) => rocks.push({ x, z, s, rot: rng() * 6 }));
+  [[-70.8, -12.6, 0.95], [-62.6, -13.2, 0.7], [65.0, -10.8, 1.15], [8.5, -80.5, 1.25], [-9.8, -81.5, 1.0], [-58.5, 35.5, 0.85], [58.5, 35.0, 0.85]].forEach(([x, z, s]) => rocks.push({ x, z, s, rot: rng() * 6 }));
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, flatShading: true });
   const rockMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMat, rocks.length);
   rockMesh.castShadow = true; rockMesh.receiveShadow = true;
@@ -226,11 +227,12 @@ export function addFoliage(env) {
   const pondMat = new THREE.MeshStandardMaterial({ color: 0x2b8791, roughness: 0.12, metalness: 0.35, emissive: 0x0b3540, emissiveIntensity: 0.25 });
   const pondMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 24), pondMat);
   pondMesh.rotation.x = -Math.PI / 2;
-  pondMesh.scale.set(3.6, 2.8, 1);
-  pondMesh.position.set(-33.8, 0.055, -8.2);
+  const POND_X = -67, POND_Z = -10.5;
+  pondMesh.scale.set(4.8, 3.7, 1);
+  pondMesh.position.set(POND_X, 0.055, POND_Z);
   pond.add(pondMesh);
   const pondRim = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.6, 28), new THREE.MeshStandardMaterial({ color: 0x7a6e50, roughness: 1 }));
-  pondRim.rotation.x = -Math.PI / 2; pondRim.scale.set(3.6, 2.8, 1); pondRim.position.set(-33.8, 0.04, -8.2);
+  pondRim.rotation.x = -Math.PI / 2; pondRim.scale.set(4.8, 3.7, 1); pondRim.position.set(POND_X, 0.04, POND_Z);
   pond.add(pondRim);
   scene.add(pond);
   env.pond = pondMesh;
@@ -242,10 +244,10 @@ export function addSkyLife(env) {
   // clouds
   const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, transparent: true, opacity: 0.92 });
   const clouds = [];
-  for (let i = 0; i < 13; i++) {
-    const a = (i / 13) * Math.PI * 2 + rng() * 0.4;
-    const rad = 80 + rng() * 90;
-    clouds.push({ baseX: Math.cos(a) * rad, z: -20 + Math.sin(a) * rad * 0.8, y: 44 + rng() * 14, s: 5 + rng() * 5, phase: rng() * 10 });
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2 + rng() * 0.4;
+    const rad = 150 + rng() * 230;
+    clouds.push({ baseX: Math.cos(a) * rad, z: ISLAND.cz - 10 + Math.sin(a) * rad * 0.8, y: 80 + rng() * 26, s: 10 + rng() * 10, phase: rng() * 10 });
   }
   const cloudMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), cloudMat, clouds.length * 3);
   cloudMesh.frustumCulled = false;
@@ -256,14 +258,14 @@ export function addSkyLife(env) {
   // pterosaurs
   env.pteros = [];
   const av = LOCATIONS.aviary;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const g = makePterosaur(i);
     scene.add(g);
-    g.scale.setScalar(1.15 + (i % 2) * 0.25);
+    g.scale.setScalar(1.25 + (i % 2) * 0.25);
     env.pteros.push({
       group: g, wings: g.userData.wings,
-      radius: 8.2 + i * 1.9, speed: 0.28 + (i % 3) * 0.055, phase: i * 1.7 + 0.4,
-      height: 12.8 + i * 1.35, dir: i % 2 ? 1 : -1, flap: 7.5 + i * 0.8,
+      radius: 10.5 + i * 2.3, speed: 0.26 + (i % 3) * 0.05, phase: i * 1.7 + 0.4,
+      height: 14.0 + i * 1.55, dir: i % 2 ? 1 : -1, flap: 7.5 + i * 0.8,
     });
   }
 

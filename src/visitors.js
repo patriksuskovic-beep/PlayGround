@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mulberry32 } from './environment.js';
+import { LOCATIONS } from './data.js';
 import { makeVisitor } from './models.js';
 
 export function createVisitors(scene) {
   const rng = mulberry32(7731);
-  const CX = 43, CZ = 33.9;
+  const CX = LOCATIONS.visitorPlaza.x, CZ = LOCATIONS.visitorPlaza.z + 0.1;
   const list = [];
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 36; i++) {
     const g = makeVisitor(i * 3 + Math.floor(rng() * 5));
     scene.add(g);
     const a = rng() * Math.PI * 2;
@@ -38,7 +39,7 @@ export function createVisitors(scene) {
           isFlee = true;
           const side = v.x >= CX ? 1 : -1;
           targetX = CX + side * (4.5 + (v.seed % 4) * 0.7);
-          targetZ = 36.8 + (v.seed % 3) * 0.55;
+          targetZ = CZ + 2.9 + (v.seed % 4) * 0.5;
           speed = 4.9;
         }
       }
@@ -69,9 +70,9 @@ export function createVisitors(scene) {
       v.fleeing = isFlee;
       v.phase += dt * (isFlee ? 12 : 5.5) * (moving > 0.05 ? 1 : 0.2);
       // keep outside fountain basin
-      const fdx = v.x - 43, fdz = v.z - 33.7;
+      const fdx = v.x - CX, fdz = v.z - CZ;
       const fd = Math.hypot(fdx, fdz);
-      if (fd < 2.45) { v.x = 43 + (fdx / (fd || 1)) * 2.45; v.z = 33.7 + (fdz / (fd || 1)) * 2.45; }
+      if (fd < 2.45) { v.x = CX + (fdx / (fd || 1)) * 2.45; v.z = CZ + (fdz / (fd || 1)) * 2.45; }
       // stay on the plaza & path area
       const cdx = v.x - CX, cdz = v.z - CZ;
       const cd = Math.hypot(cdx / 7.2, cdz / 8.4);

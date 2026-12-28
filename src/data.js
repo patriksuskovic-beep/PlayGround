@@ -1,4 +1,4 @@
-export const ISLAND = { rx: 75, rz: 61, cz: -2 };
+export const ISLAND = { rx: 170, rz: 138, cz: -4 };
 export const GRID_W = 7;
 export const GRID_H = 9;
 export const CELL = 0.92;
@@ -57,8 +57,8 @@ export function computeStats(layout) {
     s.power += b.power || 0;
     s.wheels += b.wheels || 0;
     s.seats += b.seats || 0;
-    s.fuelTanks += b.fuel || 0;
-    s.batteries += b.battery || 0;
+    if (b.fuel) { s.fuelTanks += 1; s.fuelBonus += b.fuel; }
+    if (b.battery) { s.batteries += 1; s.batteryBonus += b.battery; }
     s.lights += b.lights || 0;
     s.winch += b.winch || 0;
     s.medical += b.medical || 0;
@@ -115,60 +115,115 @@ export function computeStats(layout) {
 
 export const PADDOCK_DEFS = [
   {
-    id: 'herb', name: 'HERBIVORE VALLEY', code: 'PADDOCK 01', x: -29, z: -3, r: 16,
-    gateAngle: 1.05, signY: 5.2, color: '#67b56b',
-    breachAngles: [0.2, 0.65, 1.15, 1.6, 2.1, 2.55],
+    id: 'herb', name: 'HERBIVORE VALLEY', code: 'PADDOCK 01', x: -62, z: -8, r: 22,
+    gateAngle: 0.85, signY: 5.2, color: '#67b56b',
+    breachAngles: [0.3, 0.8, 1.25, 1.7, 2.2, 2.7, 3.2, 3.8, 4.5, 5.2, 5.7],
   },
   {
-    id: 'raptor', name: 'RAPTOR CONTAINMENT', code: 'PADDOCK 02', x: 29, z: -3, r: 14.2,
+    id: 'raptor', name: 'RAPTOR CONTAINMENT', code: 'PADDOCK 02', x: 62, z: -8, r: 19,
     gateAngle: 2.2, signY: 5.0, color: '#e7a13c',
-    breachAngles: [0.9, 1.4, 1.85, 2.35, 2.85],
+    breachAngles: [0.7, 1.2, 1.7, 2.2, 2.7, 3.2, 3.8, 4.4, 5.0],
   },
   {
-    id: 'trex', name: 'T-REX KINGDOM', code: 'PADDOCK 03', x: 0, z: -35, r: 16.2,
+    id: 'trex', name: 'T-REX KINGDOM', code: 'PADDOCK 03', x: 0, z: -76, r: 21,
     gateAngle: Math.PI / 2, signY: 5.6, color: '#f26a3d',
-    breachAngles: [0.75, 1.15, 1.57, 2.0, 2.4],
+    breachAngles: [0.75, 1.1, 1.45, 1.8, 2.15, 2.5, 2.9],
+  },
+  {
+    id: 'stego', name: 'STEGO SAVANNA', code: 'PADDOCK 04', x: -58, z: 38, r: 15.5,
+    gateAngle: 1.0, signY: 5.0, color: '#d7b24c',
+    breachAngles: [0.4, 0.9, 1.35, 1.8, 2.3, 2.8, 3.4, 4.2],
+  },
+  {
+    id: 'creek', name: 'CRETACEOUS CREEK', code: 'PADDOCK 05', x: 58, z: 38, r: 15.5,
+    gateAngle: 2.1, signY: 5.1, color: '#63b8c7',
+    breachAngles: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.6, 4.5, 5.2],
+  },
+  {
+    id: 'ridge', name: 'RAPTOR RIDGE', code: 'PADDOCK 06', x: -58, z: -104, r: 16.5,
+    gateAngle: 0.65, signY: 5.0, color: '#d98b3f',
+    breachAngles: [0.2, 0.65, 1.1, 1.6, 2.1, 2.6, 3.2, 3.9, 4.7, 5.4],
+  },
+  {
+    id: 'apex', name: 'APEX RIDGE', code: 'PADDOCK 07', x: 58, z: -104, r: 16.5,
+    gateAngle: 2.5, signY: 5.3, color: '#e0573f',
+    breachAngles: [0.4, 0.9, 1.35, 1.8, 2.3, 2.8, 3.3, 4.0, 4.8, 5.5],
   },
 ];
 
 export const LOCATIONS = {
-  garage: { x: -48, z: 38.8, w: 15, d: 8.6, frontZ: 34.5 },
-  service: { x: -43.6, z: 32.3, r: 3.2 },
-  spawn: { x: -44, z: 29.2, heading: Math.PI / 2 },
-  visitor: { x: 43, z: 41.5, w: 17, d: 9.5, frontZ: 36.75 },
-  visitorPlaza: { x: 43, z: 33.4, r: 3.6 },
-  power: { x: -51, z: -39, w: 13, d: 7.5, frontZ: -35.25 },
-  powerConsole: { x: -45.0, z: -30.2, r: 3.2 },
-  aviary: { x: 47, z: -35, r: 10 },
-  helipad: { x: 59, z: 21, r: 4.8 },
-  volcano: { x: -45, z: -82 },
+  garage: { x: -106, z: 73.6, w: 15, d: 8.6, frontZ: 69.3 },
+  service: { x: -101.6, z: 67.1, r: 3.2 },
+  spawn: { x: -102, z: 64, heading: Math.PI / 2 },
+  visitor: { x: 102, z: 88, w: 20, d: 9.5, frontZ: 83.6 },
+  visitorPlaza: { x: 102, z: 80.1, r: 6.8 },
+  power: { x: -114, z: -88, w: 13.8, d: 8.2, frontZ: -84.25 },
+  powerConsole: { x: -101, z: -75.5, r: 3.2 },
+  aviary: { x: 104, z: -84, r: 10.4 },
+  helipad: { x: 136, z: 46, r: 4.8 },
+  volcano: { x: -100, z: -162 },
 };
 
 export const ROADS = [
-  { id: 'south', width: 5.4, pts: [[-62, 29.2], [-32, 29.2], [0, 29.2], [32, 29.2], [62, 29.2]] },
-  { id: 'west', width: 4.8, pts: [[-50, 29.2], [-50, 10], [-49.4, -8], [-49.4, -22.5], [-46.6, -27.5]] },
-  { id: 'east', width: 4.8, pts: [[50, 29.2], [50, 8], [50, -13], [50, -24.5]] },
-  { id: 'center', width: 4.6, pts: [[0, 29.2], [0, 10], [0, -12.8]] },
-  { id: 'garage', width: 4.6, pts: [[-50, 29.2], [-48.4, 33.2]] },
-  { id: 'visitor', width: 4.8, pts: [[43, 29.2], [43, 35.6]] },
-  { id: 'aviary', width: 4.4, pts: [[50, -24.5], [48.2, -27.2], [47, -30.6]] },
+  { id: 'south', width: 7.2, pts: [[-130, 64], [-105, 64], [-60, 64], [0, 64], [60, 64], [105, 64], [130, 64]] },
+  { id: 'west', width: 6.6, pts: [[-108, 64], [-108, 24], [-112, -30], [-110, -58], [-110, -69], [-114, -80]] },
+  { id: 'east', width: 6.6, pts: [[108, 64], [108, 24], [112, -30], [110, -58], [105, -70], [104, -71.2]] },
+  { id: 'center', width: 6.2, pts: [[0, 64], [0, 28], [0, -12], [0, -48]] },
+  { id: 'north-loop', width: 6.0, pts: [[-110, -58], [-111, -34], [-84, -44], [-44, -48], [0, -48], [44, -48], [84, -44], [111, -34], [110, -58]] },
+  { id: 'ridge', width: 5.6, pts: [[-110, -58], [-98, -62], [-78, -70], [-60, -78], [-46, -86], [-40, -91]] },
+  { id: 'apex', width: 5.6, pts: [[110, -58], [98, -62], [78, -70], [60, -78], [46, -86], [40, -91]] },
+  { id: 'grid', width: 4.6, pts: [[-110, -67], [-105.6, -70.8], [-104.2, -74.2]] },
+  { id: 'herb', width: 5.0, pts: [[0, 18], [-18, 19], [-32, 16], [-42, 10]] },
+  { id: 'raptor', width: 5.0, pts: [[0, 12], [18, 13], [34, 12], [46, 9]] },
+  { id: 'stego', width: 5.0, pts: [[-44, 64], [-45, 60], [-47.2, 54.8]] },
+  { id: 'creek', width: 5.0, pts: [[45, 64], [46, 60], [47.9, 55.3]] },
+  { id: 'garage', width: 6.0, pts: [[-108, 64], [-106, 69.5]] },
+  { id: 'visitor', width: 6.2, pts: [[102, 64], [102, 73.2]] },
+  { id: 'helipad', width: 5.4, pts: [[128, 64], [133, 56], [136, 50.5]] },
 ];
 
 export const MED_SPOTS = [
-  { x: 38.5, z: 31.6, label: 'Visitor Plaza' },
-  { x: 10.5, z: 29.2, label: 'South Boulevard' },
-  { x: -28.5, z: 29.2, label: 'South Boulevard' },
-  { x: 50.0, z: 5.0, label: 'East Lane' },
+  { x: 97.5, z: 77.9, label: 'Visitor Plaza' },
+  { x: 34, z: 64, label: 'South Boulevard' },
+  { x: -32, z: 64, label: 'South Boulevard' },
+  { x: -78, z: 64, label: 'South Boulevard' },
+  { x: 124, z: 64, label: 'South Boulevard' },
+  { x: -130, z: 64, label: 'South Boulevard' },
+  { x: 0, z: 16, label: 'Central Lane' },
+  { x: 0, z: -26, label: 'Central Lane' },
+  { x: 110, z: 4, label: 'East Lane' },
+  { x: -110, z: -8, label: 'West Lane' },
+  { x: -44, z: -47.6, label: 'North Loop' },
+  { x: 44, z: -47.6, label: 'North Loop' },
+  { x: -113.2, z: -78, label: 'Grid Approach' },
+  { x: 104.6, z: -71.2, label: 'Aviary Approach' },
+  { x: 72, z: -73, label: 'Apex Access Road' },
+  { x: -72, z: -73, label: 'Ridge Access Road' },
 ];
 
 export const DINO_DEFS = [
   { id: 'trex', species: 'trex', name: 'Rexy', paddock: 'trex', darts: 4, aggressive: true, damage: 38, speed: 4.8, runSpeed: 5.4, attackRange: 6.4, detect: 27, height: 8.2, size: 1, threat: 0.38 },
+  { id: 'trex2', species: 'trex', name: 'Titan', paddock: 'trex', darts: 4, aggressive: true, damage: 34, speed: 4.5, runSpeed: 5.1, attackRange: 5.9, detect: 25, height: 7.6, size: 1, threat: 0.32 },
+  { id: 'trex3', species: 'trex', name: 'Nova', paddock: 'apex', darts: 3, aggressive: true, damage: 30, speed: 4.4, runSpeed: 5.0, attackRange: 5.6, detect: 24, height: 7.1, size: 1, threat: 0.28 },
   { id: 'raptor1', species: 'raptor', name: 'Blue', paddock: 'raptor', darts: 2, aggressive: true, damage: 14, speed: 5.2, runSpeed: 6.7, attackRange: 3.3, detect: 23, height: 3.6, size: 1, threat: 0.18, variant: 0 },
   { id: 'raptor2', species: 'raptor', name: 'Echo', paddock: 'raptor', darts: 2, aggressive: true, damage: 14, speed: 5.2, runSpeed: 6.7, attackRange: 3.3, detect: 23, height: 3.6, size: 1, threat: 0.18, variant: 1 },
   { id: 'raptor3', species: 'raptor', name: 'Delta', paddock: 'raptor', darts: 2, aggressive: true, damage: 14, speed: 5.2, runSpeed: 6.7, attackRange: 3.3, detect: 23, height: 3.6, size: 1, threat: 0.18, variant: 2 },
+  { id: 'raptor4', species: 'raptor', name: 'Ghost', paddock: 'raptor', darts: 2, aggressive: true, damage: 13, speed: 5.0, runSpeed: 6.4, attackRange: 3.2, detect: 22, height: 3.5, size: 1, threat: 0.17, variant: 0 },
   { id: 'trike1', species: 'trike', name: 'Cera', paddock: 'herb', darts: 2, aggressive: false, damage: 0, speed: 2.6, runSpeed: 3.9, attackRange: 0, detect: 0, height: 4.6, size: 1, threat: 0.13 },
   { id: 'trike2', species: 'trike', name: 'Tank', paddock: 'herb', darts: 2, aggressive: false, damage: 0, speed: 2.4, runSpeed: 3.7, attackRange: 0, detect: 0, height: 4.6, size: 1, threat: 0.13 },
+  { id: 'trike3', species: 'trike', name: 'Boulder', paddock: 'creek', darts: 2, aggressive: false, damage: 0, speed: 2.3, runSpeed: 3.6, attackRange: 0, detect: 0, height: 4.5, size: 1, threat: 0.12 },
   { id: 'brachio1', species: 'brachio', name: 'Atlas', paddock: 'herb', darts: 3, aggressive: false, damage: 0, speed: 1.9, runSpeed: 2.8, attackRange: 0, detect: 0, height: 12.5, size: 1, threat: 0.2 },
+  { id: 'brachio2', species: 'brachio', name: 'Moss', paddock: 'herb', darts: 3, aggressive: false, damage: 0, speed: 1.8, runSpeed: 2.7, attackRange: 0, detect: 0, height: 12.5, size: 1, threat: 0.2 },
+  { id: 'brachio3', species: 'brachio', name: 'Cedar', paddock: 'creek', darts: 3, aggressive: false, damage: 0, speed: 2.0, runSpeed: 2.9, attackRange: 0, detect: 0, height: 12.5, size: 1, threat: 0.2 },
+  { id: 'brachio4', species: 'brachio', name: 'Willow', paddock: 'creek', darts: 3, aggressive: false, damage: 0, speed: 1.8, runSpeed: 2.7, attackRange: 0, detect: 0, height: 12.5, size: 1, threat: 0.2 },
+  { id: 'stego1', species: 'stego', name: 'Spike', paddock: 'stego', darts: 2, aggressive: false, damage: 0, speed: 2.2, runSpeed: 3.3, attackRange: 0, detect: 0, height: 5.4, size: 1, threat: 0.16 },
+  { id: 'stego2', species: 'stego', name: 'Plates', paddock: 'stego', darts: 2, aggressive: false, damage: 0, speed: 2.0, runSpeed: 3.1, attackRange: 0, detect: 0, height: 5.2, size: 1, threat: 0.15 },
+  { id: 'stego3', species: 'stego', name: 'Thorn', paddock: 'stego', darts: 2, aggressive: false, damage: 0, speed: 2.1, runSpeed: 3.2, attackRange: 0, detect: 0, height: 5.3, size: 1, threat: 0.15 },
+  { id: 'raptor5', species: 'raptor', name: 'Viper', paddock: 'ridge', darts: 2, aggressive: true, damage: 14, speed: 5.1, runSpeed: 6.6, attackRange: 3.3, detect: 23, height: 3.6, size: 1, threat: 0.18, variant: 2 },
+  { id: 'raptor6', species: 'raptor', name: 'Ash', paddock: 'ridge', darts: 2, aggressive: true, damage: 13, speed: 5.0, runSpeed: 6.5, attackRange: 3.2, detect: 22, height: 3.5, size: 1, threat: 0.17, variant: 1 },
+  { id: 'raptor7', species: 'raptor', name: 'Slate', paddock: 'ridge', darts: 2, aggressive: true, damage: 13, speed: 4.9, runSpeed: 6.3, attackRange: 3.2, detect: 22, height: 3.5, size: 1, threat: 0.17, variant: 0 },
+  { id: 'raptor8', species: 'raptor', name: 'Ember', paddock: 'apex', darts: 2, aggressive: true, damage: 15, speed: 5.2, runSpeed: 6.8, attackRange: 3.4, detect: 24, height: 3.7, size: 1, threat: 0.19, variant: 2 },
+  { id: 'raptor9', species: 'raptor', name: 'Fang', paddock: 'apex', darts: 2, aggressive: true, damage: 14, speed: 5.1, runSpeed: 6.6, attackRange: 3.3, detect: 23, height: 3.6, size: 1, threat: 0.18, variant: 1 },
 ];
 
 export const INCIDENT_META = {
@@ -179,4 +234,4 @@ export const INCIDENT_META = {
   service: { label: 'SERVICE BAY', color: '#9bd46a', reward: 0, seconds: 2.4 },
 };
 
-export const SHIFT_DURATION = 210;
+export const SHIFT_DURATION = 300;

@@ -769,11 +769,111 @@ function buildBrachio(def) {
   return group;
 }
 
+function buildStego(def) {
+  const group = new THREE.Group();
+  const rig = new THREE.Group();
+  group.add(rig);
+  const P = dinoCommonParts();
+  P.kind = 'stego'; P.baseY = 1.55; P.stride = 2.4; P.radius = 1.25; P.eyeH = 2.3;
+  const tints = [
+    { body: 0x69744b, dark: 0x454f32, belly: 0xb9ac7e },
+    { body: 0x74674a, dark: 0x4b4230, belly: 0xc4b184 },
+  ];
+  const tint = tints[(def.variant || 0) % tints.length];
+  const bodyMat = flat(tint.body), darkMat = flat(tint.dark), bellyMat = flat(tint.belly);
+  const plateMat = flat(0xb05f36, { roughness: 0.72 }), plateDark = flat(0x8a3e2a, { roughness: 0.8 });
+  const spikeMat = flat(0xdacb9f, { roughness: 0.6 }), clawMat = flat(0x2e2a20);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffcf52, emissive: 0xffa420, emissiveIntensity: 1.4, roughness: 0.3 });
+  P.eyeMat = eyeMat;
+
+  const bodyPivot = new THREE.Group();
+  bodyPivot.position.y = P.baseY;
+  rig.add(bodyPivot);
+  P.bodyPivot = bodyPivot;
+
+  // Arched barrel body + raised hip hump
+  addMesh(bodyPivot, new THREE.SphereGeometry(1, 10, 8), bodyMat, 0, 0, -0.18).scale.set(0.9, 0.82, 1.5);
+  addMesh(bodyPivot, new THREE.SphereGeometry(1, 9, 7), bodyMat, 0, 0.3, 0.34).scale.set(0.95, 0.98, 0.94);
+  addMesh(bodyPivot, new THREE.SphereGeometry(1, 8, 6), bellyMat, 0, -0.4, -0.1, 0, 0, 0, false).scale.set(0.7, 0.56, 1.25);
+  // markings on flanks
+  [[-0.74, 0.15, 0.45], [0.74, 0.2, -0.35], [-0.7, 0.05, -0.9], [0.72, 0.1, 0.85]].forEach(([x, y, z]) => {
+    addMesh(bodyPivot, new THREE.SphereGeometry(1, 6, 4), darkMat, x, y, z, 0, 0, 0, false).scale.set(0.12, 0.28, 0.42);
+  });
+
+  // Two staggered rows of dorsal plates
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const h = 0.62 + Math.sin(t * Math.PI) * 0.62 + (i % 2 ? -0.1 : 0.06);
+    const z = 1.12 - i * 0.38;
+    const y = 0.86 + Math.sin(t * Math.PI) * 0.36 - Math.abs(i / 8 - 0.52) * 0.36;
+    const x = (i % 2 ? 1 : -1) * 0.17;
+    const plate = addMesh(bodyPivot, new THREE.ConeGeometry(0.4, h, 4), i % 2 ? plateDark : plateMat, x, y + h / 2, z, 0, Math.PI / 4, 0);
+    plate.scale.set(0.24, 1, 1.22);
+    addMesh(bodyPivot, box(0.05, h * 0.72, 0.05), plateDark, x, y + h * 0.46, z, 0, 0, 0, false);
+  }
+
+  // Tail with thagomizer spikes
+  let parent = bodyPivot;
+  let len = 0.95;
+  const tailPivots = [];
+  for (let i = 0; i < 5; i++) {
+    const p = new THREE.Group();
+    p.position.set(0, i === 0 ? 0.02 : -0.02, i === 0 ? -1.55 : -len);
+    parent.add(p);
+    const r0 = 0.58 - i * 0.1, r1 = 0.48 - i * 0.1;
+    addMesh(p, new THREE.SphereGeometry(1, 7, 5), i % 2 ? darkMat : bodyMat, 0, 0, -len * 0.48).scale.set((r0 + r1) * 0.5, (r0 + r1) * 0.44, len * 0.7);
+    P.tails.push({ pivot: p, baseY: 0, i });
+    tailPivots.push(p);
+    parent = p;
+    len *= 0.86;
+  }
+  const tip = tailPivots[2];
+  [-1, 1].forEach((s) => {
+    addMesh(tip, new THREE.ConeGeometry(0.11, 0.85, 5), spikeMat, s * 0.32, 0.24, -0.22, 0.35, 0, s * -1.05);
+    addMesh(tip, new THREE.ConeGeometry(0.085, 0.62, 5), spikeMat, s * 0.24, 0.12, -0.62, 0.35, 0, s * -1.15, false);
+  });
+
+  // Small low-slung head on a short neck
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.12, 1.28);
+  bodyPivot.add(neck);
+  addMesh(neck, new THREE.SphereGeometry(1, 8, 6), bodyMat, 0, 0.02, 0.28, 0.35, 0, 0).scale.set(0.28, 0.32, 0.5);
+  const head = new THREE.Group();
+  head.position.set(0, -0.06, 0.7);
+  neck.add(head);
+  addMesh(head, new THREE.SphereGeometry(1, 8, 6), bodyMat, 0, 0, 0.05).scale.set(0.34, 0.29, 0.42);
+  addMesh(head, new RoundedBoxGeometry(0.36, 0.25, 0.55, 2, 0.08), bodyMat, 0, -0.02, 0.42, 0.08, 0, 0);
+  addMesh(head, new THREE.ConeGeometry(0.12, 0.22, 5), darkMat, 0, -0.05, 0.72, Math.PI / 2 + 0.15, 0, 0, false);
+  [-1, 1].forEach((s) => {
+    addMesh(head, new THREE.SphereGeometry(0.06, 7, 5), eyeMat, s * 0.25, 0.14, 0.25, 0, 0, 0, false);
+    addMesh(head, new THREE.SphereGeometry(0.03, 5, 4), flat(0x100e0a), s * 0.27, 0.15, 0.29, 0, 0, 0, false);
+    addMesh(head, box(0.04, 0.03, 0.09), flat(0x20241a), s * 0.13, 0.09, 0.62, 0, 0, 0, false);
+  });
+  P.head = head; P.neck.push(neck); P.neckBase = neck;
+
+  // Four column legs
+  [[-0.62, 0.78], [0.62, 0.78], [-0.68, -0.68], [0.68, -0.68]].forEach(([lx, lz], i) => {
+    const hip = new THREE.Group();
+    hip.position.set(lx, -0.04, lz);
+    bodyPivot.add(hip);
+    addMesh(hip, new THREE.SphereGeometry(1, 7, 5), bodyMat, 0, -0.26, 0).scale.set(0.34, 0.46, 0.4);
+    addMesh(hip, new THREE.CylinderGeometry(0.25, 0.3, 0.84, 8, 1), darkMat, 0, -0.84, 0);
+    addMesh(hip, new THREE.CylinderGeometry(0.32, 0.35, 0.22, 9, 1), bodyMat, 0, -1.35, 0.04);
+    [-1, 0, 1].forEach((t) => addMesh(hip, new THREE.ConeGeometry(0.07, 0.17, 5), clawMat, t * 0.16, -1.46, 0.3, Math.PI / 2, 0, 0, false));
+    P.legs.push({ hip, side: i % 2 ? 1 : -1, front: i < 2, phase: i === 0 || i === 3 ? 0 : Math.PI });
+  });
+
+  group.userData.parts = P;
+  group.userData.kind = 'stego';
+  return group;
+}
+
 export function makeDino(def) {
   let group;
   if (def.species === 'trex') group = buildTRex(def);
   else if (def.species === 'raptor') group = buildRaptor(def);
   else if (def.species === 'trike') group = buildTrike(def);
+  else if (def.species === 'stego') group = buildStego(def);
   else group = buildBrachio(def);
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   group.userData.parts.def = def;
@@ -787,10 +887,10 @@ export function animateDino(d, move, dt, time) {
   if (!P) return;
   const sp = P.def.species;
   move = Math.max(0, Math.min(1.15, move));
-  d.phase = (d.phase || 0) + dt * (sp === 'trex' ? 2.9 : sp === 'raptor' ? 6.4 : sp === 'trike' ? 3.3 : 2.0) * (0.16 + move);
+  d.phase = (d.phase || 0) + dt * (sp === 'trex' ? 2.9 : sp === 'raptor' ? 6.4 : sp === 'trike' ? 3.3 : sp === 'stego' ? 2.7 : 2.0) * (0.16 + move);
   const ph = d.phase;
   d.roarAnim = Math.max(0, (d.roarAnim || 0) - dt * 0.85);
-  const jawOpen = sp === 'brachio' || sp === 'trike' ? 0 : (d.biteAnim || 0) * 0.55 + d.roarAnim * 0.42 + Math.max(0, Math.sin(time * 0.7 + (d.seed || 0))) * 0.025;
+  const jawOpen = sp === 'brachio' || sp === 'trike' || sp === 'stego' ? 0 : (d.biteAnim || 0) * 0.55 + d.roarAnim * 0.42 + Math.max(0, Math.sin(time * 0.7 + (d.seed || 0))) * 0.025;
   if (P.jaws[0]) P.jaws[0].mesh.rotation.x = P.jaws[0].base + jawOpen;
 
   if (P.kind === 'biped') {
@@ -816,7 +916,7 @@ export function animateDino(d, move, dt, time) {
     if (P.head) {
       P.head.rotation.x = Math.sin(time * 1.1 + (d.seed || 0) * 1.7) * 0.05 + (d.biteAnim || 0) * 0.2;
     }
-  } else if (P.kind === 'trike') {
+  } else if (P.kind === 'trike' || P.kind === 'stego') {
     P.legs.forEach((leg) => {
       const off = (leg.front ? 0 : Math.PI) + (leg.side > 0 ? 0 : Math.PI);
       leg.hip.rotation.x = Math.sin(ph + off) * 0.34 * move;
@@ -868,8 +968,8 @@ export function animateDino(d, move, dt, time) {
   d.lyingAmt = d.lyingAmt ?? 0;
   d.lyingAmt += (targetLying - d.lyingAmt) * Math.min(1, dt * 3.2);
   d.rig = d.rig || group.children[0];
-  d.rig.rotation.z = d.lyingAmt * (sp === 'trex' || sp === 'raptor' ? 1.38 : sp === 'trike' ? 1.25 : 1.35);
-  d.rig.position.y = d.lyingAmt * (sp === 'raptor' ? 0.36 : sp === 'trike' ? 0.45 : 0.3);
+  d.rig.rotation.z = d.lyingAmt * (sp === 'trex' || sp === 'raptor' ? 1.38 : sp === 'trike' ? 1.25 : sp === 'stego' ? 1.32 : 1.35);
+  d.rig.position.y = d.lyingAmt * (sp === 'raptor' ? 0.36 : sp === 'trike' ? 0.45 : sp === 'stego' ? 0.42 : 0.3);
 }
 
 // ---------------------------------------------------------------------------

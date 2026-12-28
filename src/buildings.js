@@ -125,10 +125,10 @@ export function createBuildings(env) {
   };
 
   // =======================================================================
-  // RANGER HQ / GARAGE  (-48, 38.8)  — front faces north (-z)
+  // RANGER HQ / GARAGE  — front faces the south boulevard (-z side)
   // =======================================================================
   {
-    const CX = -48, CZ = 38.8, D = 8.6, W = 15;
+    const CX = LOCATIONS.garage.x, CZ = LOCATIONS.garage.z, D = 8.6, W = 15;
     const g = new THREE.Group(); g.position.set(CX, 0, CZ); scene.add(g);
     const wall = mat(0x5c6a63, { roughness: 0.88 });
     const wallDark = mat(0x34423f, { roughness: 0.8 });
@@ -177,24 +177,26 @@ export function createBuildings(env) {
     }
     addMesh(g, box(3.4, 0.35, 5.9), wallDark, 8.6, 2.62, 1.0);
     // concrete apron + service pad
-    addMesh(scene, box(15.6, 0.06, 3.3), mat(0x72776f, { roughness: 0.95 }), CX, 0.03, 33.15).receiveShadow = true;
+    const apronZ = CZ - D / 2 - 1.35;
+    addMesh(scene, box(15.6, 0.06, 3.3), mat(0x72776f, { roughness: 0.95 }), CX, 0.03, apronZ).receiveShadow = true;
     const svcTex = makeServiceTexture();
-    const svc = addMesh(scene, new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshBasicMaterial({ map: svcTex, transparent: false, toneMapped: true }), -43.6, 0.075, 32.3, -Math.PI / 2, 0, 0, false);
+    const svc = addMesh(scene, new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshBasicMaterial({ map: svcTex, transparent: false, toneMapped: true }), LOCATIONS.service.x, 0.075, LOCATIONS.service.z, -Math.PI / 2, 0, 0, false);
     // yellow guide ticks along apron edge
-    for (let k = -3; k <= 3; k++) addMesh(scene, box(1.15, 0.02, 0.14), mat(0xe1a52d, { roughness: 0.6, emissive: 0x6a4408, emissiveIntensity: 0.4 }), CX + k * 2.2, 0.066, 31.56, 0, 0, 0, false);
+    for (let k = -3; k <= 3; k++) addMesh(scene, box(1.15, 0.02, 0.14), mat(0xe1a52d, { roughness: 0.6, emissive: 0x6a4408, emissiveIntensity: 0.4 }), CX + k * 2.2, 0.066, apronZ - 1.59, 0, 0, 0, false);
     out.signals.push({ mat: amberMat.clone(), phase: 0.8, speed: 4.0 });
     // parked jeep
     const jeep = makeParkJeep(0xc98c32);
-    jeep.position.set(-38.2, 0.07, 32.6); jeep.rotation.y = Math.PI + 0.42; jeep.scale.setScalar(0.88);
+    jeep.position.set(CX + 9.8, 0.07, CZ - 6.2); jeep.rotation.y = Math.PI + 0.42; jeep.scale.setScalar(0.88);
     scene.add(jeep);
-    addPoint(CX, 6.2, 32.8, 0xffd69b, 180, 26);
+    addPoint(CX, 6.2, CZ - 6.0, 0xffd69b, 180, 26);
   }
 
   // =======================================================================
-  // VISITOR CENTER (43, 41.5) — front faces north (-z)
+  // VISITOR CENTER — front faces the plaza and south boulevard (-z side)
   // =======================================================================
   {
-    const CX = 43, CZ = 41.5;
+    const CX = LOCATIONS.visitor.x, CZ = LOCATIONS.visitor.z;
+    const PX = LOCATIONS.visitorPlaza.x, PZ = LOCATIONS.visitorPlaza.z;
     const g = new THREE.Group(); g.position.set(CX, 0, CZ); scene.add(g);
     const wall = mat(0xcab68e, { roughness: 0.9 });
     const timber = mat(0x64482f, { roughness: 0.85 });
@@ -244,11 +246,11 @@ export function createBuildings(env) {
     });
     // plaza disc
     const plaza = new THREE.Group(); scene.add(plaza);
-    addMesh(plaza, new THREE.CylinderGeometry(6.5, 6.8, 0.12, 44), mat(0xb4a888, { roughness: 0.95 }), 43, 0.03, 33.6);
-    addMesh(plaza, new THREE.RingGeometry(4.6, 4.9, 48), mat(0x8d8068, { roughness: 0.95 }), 43, 0.095, 33.6, -Math.PI / 2, 0, 0, false);
-    addMesh(plaza, new THREE.RingGeometry(2.55, 2.75, 40), mat(0x8d8068, { roughness: 0.95 }), 43, 0.096, 33.6, -Math.PI / 2, 0, 0, false);
+    addMesh(plaza, new THREE.CylinderGeometry(6.5, 6.8, 0.12, 44), mat(0xb4a888, { roughness: 0.95 }), PX, 0.03, PZ);
+    addMesh(plaza, new THREE.RingGeometry(4.6, 4.9, 48), mat(0x8d8068, { roughness: 0.95 }), PX, 0.095, PZ, -Math.PI / 2, 0, 0, false);
+    addMesh(plaza, new THREE.RingGeometry(2.55, 2.75, 40), mat(0x8d8068, { roughness: 0.95 }), PX, 0.096, PZ, -Math.PI / 2, 0, 0, false);
     // fountain
-    const FX = 43, FZ = 33.7;
+    const FX = PX, FZ = PZ + 0.1;
     addMesh(plaza, new THREE.CylinderGeometry(2.05, 2.2, 0.55, 22), mat(0x9e9279, { roughness: 0.9 }), FX, 0.32, FZ);
     const waterMat = new THREE.MeshStandardMaterial({ color: 0x3b98a3, roughness: 0.14, metalness: 0.35, emissive: 0x124a56, emissiveIntensity: 0.45 });
     addMesh(plaza, new THREE.CircleGeometry(1.8, 24), waterMat, FX, 0.605, FZ, -Math.PI / 2, 0, 0, false);
@@ -272,15 +274,15 @@ export function createBuildings(env) {
       addMesh(bench, box(1.9, 0.55, 0.11), mat(0x6a4a2e, { roughness: 0.85 }), 0, 0.8, -0.25, -0.16, 0, 0);
       addMesh(bench, box(0.12, 0.45, 0.5), darkMetal, -0.72, 0.22, 0); addMesh(bench, box(0.12, 0.45, 0.5), darkMetal, 0.72, 0.22, 0);
     }
-    [[37.5, 29.9, 0xf0a834], [48.5, 29.9, 0x3aa6a0], [34.2, 34.6, 0xc94f3d], [51.8, 34.6, 0xe6d8b2]].forEach(([fx, fz, color]) => {
+    [[PX - 5.5, PZ - 3.7, 0xf0a834], [PX + 5.5, PZ - 3.7, 0x3aa6a0], [PX - 8.8, PZ + 1.0, 0xc94f3d], [PX + 8.8, PZ + 1.0, 0xe6d8b2]].forEach(([fx, fz, color]) => {
       addMesh(plaza, new THREE.CylinderGeometry(0.055, 0.075, 5.2, 6), steel, fx, 2.6, fz);
       addMesh(plaza, new THREE.SphereGeometry(0.11, 6, 5), mat(0xe0b24a, { metalness: 0.5, roughness: 0.3 }), fx, 5.24, fz, 0, 0, 0, false);
       addMesh(plaza, box(0.035, 0.72, 1.25), mat(color, { roughness: 0.8, side: THREE.DoubleSide }), fx + 0.64, 4.65, fz, 0, 0, 0);
     });
     // parked tour jeeps
-    const j1 = makeParkJeep(0xd09732); j1.position.set(33.2, 0.08, 33.0); j1.rotation.y = -0.35; j1.scale.setScalar(0.9); scene.add(j1);
-    const j2 = makeParkJeep(0x4d7c58); j2.position.set(53.0, 0.08, 32.6); j2.rotation.y = 0.28; j2.scale.setScalar(0.9); scene.add(j2);
-    addPoint(CX, 7.0, 33.0, 0xffd08a, 240, 32);
+    const j1 = makeParkJeep(0xd09732); j1.position.set(PX - 9.8, 0.08, PZ - 0.6); j1.rotation.y = -0.35; j1.scale.setScalar(0.9); scene.add(j1);
+    const j2 = makeParkJeep(0x4d7c58); j2.position.set(PX + 10.0, 0.08, PZ - 1.0); j2.rotation.y = 0.28; j2.scale.setScalar(0.9); scene.add(j2);
+    addPoint(CX, 7.0, PZ - 0.6, 0xffd08a, 240, 32);
   }
 
   env._out = out;

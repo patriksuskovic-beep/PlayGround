@@ -17,10 +17,10 @@ export function addParkStructures(env, out) {
   };
 
   // =======================================================================
-  // POWER STATION (-51, -39) — south face open to road side
+  // POWER STATION — service face opens to the west grid approach road
   // =======================================================================
   {
-    const CX = -51, CZ = -39;
+    const CX = LOCATIONS.power.x, CZ = LOCATIONS.power.z;
     const g = new THREE.Group(); g.position.set(CX, 0, CZ); scene.add(g);
     const wall = mat(0x5b686c, { roughness: 0.86 });
     const wallDark = mat(0x39464a, { roughness: 0.78 });
@@ -81,14 +81,15 @@ export function addParkStructures(env, out) {
       addMesh(g, new THREE.CylinderGeometry(0.13, 0.16, 0.95, 7), mat(0xe2a431, { roughness: 0.55 }), -5.8 + k * 1.6, 0.65, 4.6);
       addMesh(g, new THREE.CylinderGeometry(0.14, 0.14, 0.18, 7), mat(0x202628), -5.8 + k * 1.6, 0.9, 4.6, 0, 0, 0, false);
     }
-    addPoint(CX, 6.2, -31.6, 0xffd8a0, 120, 26);
+    addPoint(CX, 6.2, CZ + 7.4, 0xffd8a0, 120, 26);
   }
 
   // =======================================================================
-  // GRID CONSOLE yard near power station  (-45.2, -30.2)
+  // GRID CONSOLE yard near power station
   // =======================================================================
   {
-    const g = new THREE.Group(); g.position.set(-45.3, 0, -30.4); scene.add(g);
+    const PC = LOCATIONS.powerConsole;
+    const g = new THREE.Group(); g.position.set(PC.x, 0, PC.z); scene.add(g);
     addMesh(g, new THREE.CylinderGeometry(3.2, 3.35, 0.1, 28), mat(0x66706c, { roughness: 0.94 }), 0, 0.05, 0);
     addMesh(g, new THREE.RingGeometry(2.55, 2.9, 32), new THREE.MeshBasicMaterial({ color: 0xf0ad2d, transparent: true, opacity: 0.78 }), 0, 0.11, 0, -Math.PI / 2, 0, 0, false);
     // cabinet
@@ -110,12 +111,12 @@ export function addParkStructures(env, out) {
     addMesh(g, new THREE.CylinderGeometry(0.045, 0.06, 2.2, 6), steel, -2.15, 1.1, 0.4);
     const sign = makeSignPlane(['GRID CONTROL', 'HOLD TO RESTART'], 1.75, 0.62, { width: 512, height: 180, accent: '#ffe14a', bg: '#192426', fontSize: 66, subSize: 25, padX: 36, color: '#f4efda', subColor: '#b9c6be' });
     sign.position.set(-2.15, 2.25, 0.44); g.add(sign);
-    const pl = addPoint(-45.3, 2.8, -28.8, 0xff9a4d, 55, 14);
+    const pl = addPoint(PC.x, 2.8, PC.z + 1.6, 0xff9a4d, 55, 14);
     out.consoleLight = pl;
   }
 
   // =======================================================================
-  // PTEROSAUR AVIARY (47, -35)
+  // PTEROSAUR AVIARY
   // =======================================================================
   {
     const av = LOCATIONS.aviary;
@@ -148,7 +149,7 @@ export function addParkStructures(env, out) {
   }
 
   // =======================================================================
-  // HELIPAD (59, 21) + helicopter + windsock
+  // HELIPAD + helicopter + windsock
   // =======================================================================
   {
     const hp = LOCATIONS.helipad;
@@ -164,10 +165,10 @@ export function addParkStructures(env, out) {
       addMesh(g, new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshBasicMaterial({ color: k % 2 ? 0x63e6a4 : 0xffc247, toneMapped: false }), Math.cos(a) * 4.45, 0.22, Math.sin(a) * 4.45, 0, 0, 0, false);
     }
     const heli = makeHelicopter();
-    heli.position.set(60.4, 0.55, 22.0); heli.rotation.y = 2.35; heli.scale.setScalar(0.78);
+    heli.position.set(hp.x + 1.4, 0.55, hp.z + 1.0); heli.rotation.y = 2.35; heli.scale.setScalar(0.78);
     scene.add(heli);
     // windsock
-    const sockBase = new THREE.Group(); sockBase.position.set(55.4, 0, 16.7); scene.add(sockBase);
+    const sockBase = new THREE.Group(); sockBase.position.set(hp.x - 3.6, 0, hp.z - 4.3); scene.add(sockBase);
     addMesh(sockBase, new THREE.CylinderGeometry(0.055, 0.085, 5.4, 6), steel, 0, 2.7, 0);
     const sock = addMesh(sockBase, new THREE.ConeGeometry(0.42, 1.9, 8, 1, true), mat(0xec7f2f, { roughness: 0.8, side: THREE.DoubleSide }), 1.0, 5.05, 0.1, 0, 0, Math.PI / 2 - 0.28);
     addMesh(sockBase, new THREE.TorusGeometry(0.43, 0.045, 5, 10), mat(0xe8e2cf, { roughness: 0.7 }), 0.1, 5.3, 0.0, 0, Math.PI / 2, 0);
@@ -193,9 +194,11 @@ export function addParkStructures(env, out) {
     out.windTurbines.push({ rotor, speed: 1.5 + Math.random() * 0.4, group: g });
     return g;
   };
-  buildTurbine(-62, -31.5, 0.7, 0.94);
-  buildTurbine(35.0, -49.5, -2.1, 0.9);
-  buildTurbine(67, 6, 1.7, 0.78);
+  buildTurbine(-132, -36, 0.7, 0.96);
+  buildTurbine(132, -28, -2.1, 0.92);
+  buildTurbine(136, 12, 1.7, 0.82);
+  buildTurbine(-124, 34, 0.3, 0.9);
+  buildTurbine(34, -58, 1.1, 0.88);
 
   // =======================================================================
   // STREET LIGHTS
@@ -209,10 +212,16 @@ export function addParkStructures(env, out) {
     addMesh(g, box(0.32, 0.05, 0.5), lampMat, 0, h - 0.11, 1.07, 0, 0, 0, false);
     addMesh(g, new THREE.CylinderGeometry(0.2, 0.26, 0.22, 8), concrete, 0, 0.11, 0);
   };
-  [[-31, 32.2, 0], [-11, 32.2, 0], [12, 32.2, 0], [30, 32.2, 0],
-   [-52.6, 20.5, -Math.PI / 2], [-52.6, 3.0, -Math.PI / 2], [-51.8, -15.5, -Math.PI / 2],
-   [52.6, 20.5, Math.PI / 2], [52.6, 2.5, Math.PI / 2], [52.6, -13.5, Math.PI / 2],
-   [-2.4, 20.0, -Math.PI / 2], [-2.4, 0.5, -Math.PI / 2]].forEach(([x, z, r]) => buildLamp(x, z, r || 0));
+  [[-121.3, 59.5, 0.00], [-93.8, 59.5, 0.00], [-75.8, 68.5, 3.14], [-57.0, 59.5, 0.00],
+   [-30.0, 68.5, 3.14], [-6.0, 59.5, 0.00], [18.0, 68.5, 3.14], [66.8, 68.5, 3.14],
+   [84.8, 59.5, 0.00], [113.8, 59.5, 0.00], [123.0, 68.5, 3.14],
+   [-113.2, 10.8, 1.64], [-106.6, -14.1, -1.50], [-115.6, -38.7, 1.50], [-106.3, -50.7, -1.64], [-114.2, -61.9, 1.57],
+   [113.2, 10.8, -1.64], [106.6, -14.1, 1.50], [115.6, -38.7, -1.50], [106.3, -50.7, 1.64], [112.1, -63.8, -1.18], [102.1, -66.0, 1.97],
+   [-4.0, 53.2, 1.57], [4.0, 37.0, -1.57], [4.0, -2.0, -1.57], [-4.0, -21.0, 1.57],
+   [-96.1, -35.3, -2.79], [-64.4, -49.9, 0.10], [-22.0, -44.1, 3.14], [22.0, -51.9, 0.00], [63.6, -42.1, 3.04], [98.9, -42.7, -0.35],
+   [-70.5, -77.4, 0.42], [70.5, -77.4, -0.42], [-49.2, 58.7, 1.97], [50.1, 58.9, -1.95], [-24.3, 14.2, -0.21], [25.8, 9.1, 0.06],
+   [98.0, 69.1, 1.57], [130.7, 52.6, 1.07]]
+  .forEach(([x, z, r]) => buildLamp(x, z, r || 0));
 
   // fill field
   out.lights.forEach((l) => { l.userData.base = l.userData.base || l.intensity; });

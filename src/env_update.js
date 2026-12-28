@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ISLAND } from './data.js';
+import { ISLAND, LOCATIONS } from './data.js';
 
 const C = (hex) => new THREE.Color(hex);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -39,8 +39,8 @@ function setToon(env, dt, time, opts) {
   const fogCol = new THREE.Color().copy(bs.fog).lerp(st.fog, storm);
   if (title) fogCol.copy(ti.fog);
   env.scene.fog.color.copy(fogCol);
-  env.scene.fog.near = title ? 70 : lerp(62, 38, storm);
-  env.scene.fog.far = title ? 250 : lerp(238, 185, storm);
+  env.scene.fog.near = title ? 130 : lerp(110, 70, storm);
+  env.scene.fog.far = title ? 640 : lerp(520, 360, storm);
 
   const flash = env.flash || 0;
   env.sky.material.uniforms.uTop.value.copy(top);
@@ -61,7 +61,11 @@ function setToon(env, dt, time, opts) {
   env.sun.intensity = (title ? ti.sunI : lerp(bs.sunI, st.sunI, storm)) + flash * 3.8;
   const sunPos = new THREE.Vector3().copy(bs.sunPos).lerp(st.sunPos, storm);
   if (title) sunPos.copy(ti.sunPos);
-  env.sun.position.copy(sunPos);
+  const fx = opts.focus ? opts.focus.x : 0;
+  const fz = opts.focus ? opts.focus.z : 0;
+  env.sun.position.set(sunPos.x + fx, sunPos.y, sunPos.z + fz);
+  env.sun.target.position.set(fx, 0, fz);
+  env.sun.target.updateMatrixWorld();
   env.hemi.color.copy(bs.hemiSky).lerp(st.hemiSky, storm);
   if (title) env.hemi.color.copy(ti.hemiSky);
   env.hemi.groundColor.copy(bs.hemiGround).lerp(st.hemiGround, storm);
@@ -96,7 +100,7 @@ function updateSkyLife(env, dt, time, opts) {
     const col = new THREE.Color().setHex(0xf2efe6).lerp(tmpA.setHex(0x4b5a65), storm);
     cl.mesh.material.color.copy(col);
     cl.mesh.material.opacity = lerp(0.82, 0.98, storm);
-    const span = 190;
+    const span = 430;
     cl.clouds.forEach((c, i) => {
       const x = ((c.baseX + time * (2.2 + (i % 3) * 0.45)) % span + span * 1.5) % span - span * 0.5;
       for (let k = 0; k < 3; k++) {
@@ -113,7 +117,7 @@ function updateSkyLife(env, dt, time, opts) {
   }
 
   // pterosaurs
-  const av = { x: 47, z: -35 };
+  const av = LOCATIONS.aviary;
   env.pteros.forEach((p, i) => {
     const a = time * p.speed * p.dir + p.phase;
     const r = p.radius + Math.sin(time * 0.23 + i) * 0.7;
@@ -132,10 +136,16 @@ function updateSkyLife(env, dt, time, opts) {
 
   // volcano smoke + lava
   if (env.smokePuffs) {
+    const top = env.volcanoTop || { x: LOCATIONS.volcano.x, y: 47, z: LOCATIONS.volcano.z };
+    const vs = env.volcanoScale || 1.25;
     env.smokePuffs.forEach((puff, i) => {
       const t = ((time * 0.055 + puff.userData.phase) % 1 + 1) % 1;
-      puff.position.set(-47 + t * 16 * puff.userData.drift + Math.sin(time * 0.5 + i) * 1.6, 37.5 + t * 30, -87 - t * 5 + Math.cos(time * 0.3 + i) * 1.6);
-      const s = 2.1 + t * 6.5;
+      puff.position.set(
+        top.x + t * 16 * puff.userData.drift * vs + Math.sin(time * 0.5 + i) * 2.0,
+        top.y - 1.5 + t * 32 * vs,
+        top.z - t * 5 * vs + Math.cos(time * 0.3 + i) * 2.0
+      );
+      const s = (2.4 + t * 7.5) * vs;
       puff.scale.set(s * 1.25, s * 0.85, s * 1.1);
       puff.material.opacity = (1 - t) * 0.42 * (0.55 + env.storm * 0.4);
       puff.material.color.setHex(0x788086).lerp(tmpA.setHex(0x39434a), env.storm);
@@ -153,8 +163,8 @@ function triggerLightning(env) {
   if (!bolt) return;
   // 30% chance near power station, else random across the north half
   const nearPower = Math.random() < 0.34;
-  const bx = nearPower ? -42 + Math.random() * 8 : -55 + Math.random() * 110;
-  const bz = nearPower ? -29 + Math.random() * 6 : -55 + Math.random() * 50;
+  const bx = nearPower ? LOCATIONS.powerConsole.x + (Math.random() - 0.5) * 28 : (Math.random() - 0.5) * 300;
+  const bz = nearPower ? LOCATIONS.powerConsole.z + (Math.random() - 0.5) * 20 : -20 - Math.random() * 115;
   const pos = bolt.geometry.attributes.position;
   const N = 12;
   let x = bx, y = 43, z = bz;

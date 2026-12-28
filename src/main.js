@@ -63,7 +63,7 @@ const ICONS = {
   idle: '<svg viewBox="0 0 24 24"><path d="M12 2.6 21.4 12 12 21.4 2.6 12z" opacity=".55"/><path d="M12 7.4 16.6 12 12 16.6 7.4 12z"/></svg>',
 };
 
-const MM = [600, 525]; // minimap drawing resolution (matches 480x420 aspect)
+const MM = [600, 501]; // minimap drawing resolution (matches the 5x island aspect)
 
 // ---------------------------------------------------------------------------
 // Renderer / scene / camera
@@ -78,8 +78,8 @@ renderer.toneMappingExposure = 1.02;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1822);
 const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 950);
-camera.position.set(68, 36, 50);
-camera.lookAt(0, 4, -6);
+camera.position.set(206, 74, 122);
+camera.lookAt(0, 4, ISLAND.cz - 8);
 
 const audio = createAudio();
 
@@ -296,22 +296,29 @@ function pickHomeTarget(d) {
 function pickLooseTarget(d) {
   for (let tries = 0; tries < 24; tries++) {
     const a = Math.random() * Math.PI * 2;
-    const rr = Math.sqrt(Math.random()) * 0.8;
-    const x = Math.cos(a) * ISLAND.rx * 0.9 * rr;
-    const z = ISLAND.cz + Math.sin(a) * ISLAND.rz * 0.9 * rr;
+    const rr = Math.sqrt(Math.random()) * 0.82;
+    const x = Math.cos(a) * ISLAND.rx * rr;
+    const z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rr;
     let bad = false;
     for (const p of PADDOCK_DEFS) if (Math.hypot(x - p.x, z - p.z) < p.r + 3.5) bad = true;
-    if (Math.hypot(x - 47, z + 35) < 13) bad = true;
-    if (Math.abs(x + 51) < 11 && Math.abs(z + 39) < 9) bad = true;
+    if (Math.hypot(x - LOCATIONS.aviary.x, z - LOCATIONS.aviary.z) < 13.5) bad = true;
+    if (Math.abs(x - LOCATIONS.power.x) < 12 && Math.abs(z - LOCATIONS.power.z) < 10) bad = true;
+    if (Math.abs(x - LOCATIONS.garage.x) < 12 && Math.abs(z - LOCATIONS.garage.z) < 9) bad = true;
+    if (Math.abs(x - LOCATIONS.visitor.x) < 14 && Math.abs(z - LOCATIONS.visitor.z) < 10) bad = true;
+    if (Math.abs(x - LOCATIONS.visitorPlaza.x) < 11 && Math.abs(z - LOCATIONS.visitorPlaza.z) < 9) bad = true;
+    if (Math.abs(x - LOCATIONS.helipad.x) < 8 && Math.abs(z - LOCATIONS.helipad.z) < 8) bad = true;
     if (!bad) { d.tx = x; d.tz = z; return; }
   }
-  d.tx = 0; d.tz = 18;
+  d.tx = 0; d.tz = ISLAND.cz + 22;
 }
 
 function resetDino(d, index) {
   const p = paddockOf(d);
-  const a = (index * 2.1 + 0.6) % (Math.PI * 2);
-  const rad = p.r * (0.28 + (index % 3) * 0.14);
+  // index within this paddock so co-located species start apart from each other
+  const local = DINO_DEFS.filter((x) => x.paddock === d.def.paddock).findIndex((x) => x.id === d.def.id);
+  const k = local >= 0 ? local : index;
+  const a = (k * 2.399 + 0.6) % (Math.PI * 2);
+  const rad = p.r * (0.24 + (k % 3) * 0.15);
   d.x = p.x + Math.cos(a) * rad;
   d.z = p.z + Math.sin(a) * rad;
   d.state = 'contained';
@@ -637,20 +644,21 @@ function resize() {
 // Colliders & constants for the island drive
 // ---------------------------------------------------------------------------
 const RIG_RADIUS = 1.75;
+const PLAZA_X = LOCATIONS.visitorPlaza.x, PLAZA_Z = LOCATIONS.visitorPlaza.z;
 const COLLIDER_BOXES = [
-  { x: -48, z: 38.9, hw: 7.85, hd: 4.55 },   // Ranger HQ
-  { x: 43, z: 42.5, hw: 10.1, hd: 3.3 },     // Visitor Center
-  { x: -51, z: -39, hw: 7.9, hd: 3.9 },      // Power Station + tanks
+  { x: LOCATIONS.garage.x, z: LOCATIONS.garage.z, hw: 7.85, hd: 4.55 },               // Ranger HQ
+  { x: LOCATIONS.visitor.x, z: LOCATIONS.visitor.z + 1.0, hw: 10.1, hd: 3.3 },        // Visitor Center
+  { x: LOCATIONS.power.x, z: LOCATIONS.power.z, hw: 7.9, hd: 3.9 },                   // Power Station + tanks
 ];
 const COLLIDER_CIRCLES = [
-  { x: 43, z: 33.7, r: 2.55 },               // plaza fountain
-  { x: -45.3, z: -30.4, r: 1.7 },            // grid console
-  { x: 47, z: -35, r: 10.35 },               // aviary dome
-  { x: -36.6, z: 33.2, r: 1.5 },             // parked jeeps
-  { x: 33.2, z: 33.0, r: 1.5 },
-  { x: 53.0, z: 32.6, r: 1.5 },
+  { x: PLAZA_X, z: PLAZA_Z + 0.1, r: 2.55 },                                          // plaza fountain
+  { x: LOCATIONS.powerConsole.x, z: LOCATIONS.powerConsole.z, r: 1.7 },               // grid console
+  { x: LOCATIONS.aviary.x, z: LOCATIONS.aviary.z, r: 10.65 },                         // aviary dome
+  { x: LOCATIONS.garage.x + 9.8, z: LOCATIONS.garage.z - 6.2, r: 1.5 },               // parked jeeps
+  { x: PLAZA_X - 9.8, z: PLAZA_Z - 0.6, r: 1.5 },
+  { x: PLAZA_X + 10.0, z: PLAZA_Z - 1.0, r: 1.5 },
 ];
-const SERVICE_POINT = { x: LOCATIONS.service.x, z: 31.3 };
+const SERVICE_POINT = { x: LOCATIONS.service.x, z: LOCATIONS.service.z - 1.0 };
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 let lastBumpAt = -9;
@@ -763,7 +771,7 @@ function createBreach(paddockDef, opts = {}) {
   const inc = {
     id: shift.nextId++, type: 'fence', paddockId: paddockDef.id, breachAngle: ang, x, z,
     seconds: metaOf('fence').seconds, holdRadius: 7.5, name: paddockDef.name,
-    escapeAt: shift.elapsed + (opts.instant ? 0.04 : 19 + shift.rng() * 10),
+    escapeAt: shift.elapsed + (opts.instant ? 0.04 : 26 + shift.rng() * 12),
     beacon: makeBeacon('fence', metaOf('fence').color),
   };
   inc.beacon.group.position.set(x, 0.05, z);
@@ -899,7 +907,7 @@ function updateIncidentSpawns() {
   const t = shift.elapsed;
   if (shift.nextId === 1 && t >= 3.2) {
     spawnBreach();
-    shift.nextSpawnAt = t + 14 + shift.rng() * 4;
+    shift.nextSpawnAt = t + 16 + shift.rng() * 5;
     return;
   }
   if (!shift.scheduled.power && t >= 25) {
@@ -914,7 +922,7 @@ function updateIncidentSpawns() {
     const type = pickSpawnType();
     const inc = type ? spawnIncident(type) : null;
     const prog = clamp(t / SHIFT_DURATION, 0, 1);
-    shift.nextSpawnAt = t + (inc ? lerp(20, 12.5, prog) + shift.rng() * 4 : 2.5);
+    shift.nextSpawnAt = t + (inc ? lerp(22, 14, prog) + shift.rng() * 4 : 2.5);
   }
   // unpatched breaches eventually let a dinosaur slip out
   for (const inc of [...shift.incidents]) {
@@ -2026,8 +2034,8 @@ function updateShiftCamera(dt, snap) {
 
 function updateTitleCamera(dt, time) {
   const a = time * 0.032 + 0.55;
-  camera.position.set(Math.sin(a) * 82, 30 + Math.sin(time * 0.1) * 4, Math.cos(a) * 76 - 2);
-  camera.lookAt(-16, 4.5, -8);
+  camera.position.set(Math.sin(a) * 238, 84 + Math.sin(time * 0.1) * 6, Math.cos(a) * 226 + ISLAND.cz);
+  camera.lookAt(-8, 6, ISLAND.cz - 10);
 }
 
 function updateResultCamera(dt, time) {
@@ -2258,13 +2266,21 @@ function drawMinimap(time) {
     ctx.fillStyle = fill; ctx.fillRect(x0, z0, ww, dd);
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.strokeRect(x0, z0, ww, dd); }
   };
-  rect(-48, 38.8, 15, 8.6, 'rgba(226,214,188,0.62)', 'rgba(255,220,170,0.4)');
-  rect(43, 41.5, 17, 9.5, 'rgba(226,214,188,0.62)', 'rgba(255,220,170,0.4)');
-  rect(-51, -39, 13, 7.5, 'rgba(226,214,188,0.58)', 'rgba(255,220,170,0.4)');
-  rect(23, 37, 8.5, 4.4, 'rgba(200,190,165,0.35)', null);
-  ctx.beginPath(); ctx.arc(mx(47), mz(-35), 10 * sx, 0, Math.PI * 2);
+  rect(LOCATIONS.garage.x, LOCATIONS.garage.z, 15, 8.6, 'rgba(226,214,188,0.62)', 'rgba(255,220,170,0.4)');
+  rect(LOCATIONS.visitor.x, LOCATIONS.visitor.z + 1.0, 20, 9.5, 'rgba(226,214,188,0.62)', 'rgba(255,220,170,0.4)');
+  rect(LOCATIONS.power.x, LOCATIONS.power.z, 13.8, 8.2, 'rgba(226,214,188,0.58)', 'rgba(255,220,170,0.4)');
+  // visitor plaza
+  ctx.beginPath(); ctx.arc(mx(PLAZA_X), mz(PLAZA_Z), 6.8 * sx, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(200,190,165,0.28)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,220,170,0.42)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // aviary dome
+  ctx.beginPath(); ctx.arc(mx(LOCATIONS.aviary.x), mz(LOCATIONS.aviary.z), 10.4 * sx, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(72,215,208,0.12)'; ctx.fill();
   ctx.strokeStyle = 'rgba(114,226,220,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // helipad
+  ctx.beginPath(); ctx.arc(mx(LOCATIONS.helipad.x), mz(LOCATIONS.helipad.z), 4.8 * sx, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(120,160,170,0.22)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(160,210,215,0.5)'; ctx.lineWidth = 1.4; ctx.stroke();
 
   // service point
   ctx.beginPath(); ctx.arc(mx(SERVICE_POINT.x), mz(SERVICE_POINT.z), 4.4, 0, Math.PI * 2);

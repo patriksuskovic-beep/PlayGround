@@ -196,11 +196,12 @@ uniform vec3 uShallow;
 uniform vec3 uFoam;
 uniform float uStorm;
 uniform vec2 uCenter;
+uniform vec2 uExtent;
 varying vec2 vPos;
 varying float vWave;
 void main() {
-  float dx = (vPos.x - uCenter.x) / 84.0;
-  float dz = (vPos.y - uCenter.y) / 68.0;
+  float dx = (vPos.x - uCenter.x) / uExtent.x;
+  float dz = (vPos.y - uCenter.y) / uExtent.y;
   float d = length(vec2(dx, dz));
   float shore = 1.0 - smoothstep(0.82, 1.42, d);
   vec3 col = mix(uDeep, uShallow, shore * 0.92);
@@ -249,7 +250,7 @@ export function createEnvironment(scene) {
     depthWrite: false,
     fog: false,
   });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 18), skyMat);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 18), skyMat);
   sky.frustumCulled = false;
   sky.renderOrder = -10;
   scene.add(sky);
@@ -271,7 +272,7 @@ export function createEnvironment(scene) {
   sun.shadow.camera.top = 82;
   sun.shadow.camera.bottom = -82;
   sun.shadow.camera.near = 15;
-  sun.shadow.camera.far = 240;
+  sun.shadow.camera.far = 260;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.035;
   scene.add(sun, sun.target);
@@ -283,7 +284,7 @@ export function createEnvironment(scene) {
   env.fill = fill;
 
   // --- fog
-  scene.fog = new THREE.Fog(0xdfae7c, 68, 245);
+  scene.fog = new THREE.Fog(0xdfae7c, 120, 520);
 
   // --- ocean
   const oceanMat = new THREE.ShaderMaterial({
@@ -293,13 +294,14 @@ export function createEnvironment(scene) {
       uShallow: { value: new THREE.Color(0x20999a) },
       uFoam: { value: new THREE.Color(0xe8f4ec) },
       uStorm: { value: 0 },
-      uCenter: { value: new THREE.Vector2(0, ISLAND.cz) },
+      uCenter: { value: new THREE.Vector2(0, -ISLAND.cz) },
+      uExtent: { value: new THREE.Vector2(ISLAND.rx * 1.12, ISLAND.rz * 1.115) },
     },
     vertexShader: oceanVert,
     fragmentShader: oceanFrag,
     fog: false,
   });
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(640, 640, 110, 110), oceanMat);
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1040, 1040, 132, 132), oceanMat);
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.y = -1.88;
   ocean.receiveShadow = false;
@@ -408,14 +410,16 @@ export function createEnvironment(scene) {
     scene.add(g);
     return g;
   };
-  addMountain(56, -96, 30, 27);
-  addMountain(88, -60, 22, 18);
-  addMountain(-92, -54, 24, 21);
-  addMountain(22, -108, 26, 20);
+  addMountain(132, -204, 48, 46);
+  addMountain(204, -136, 36, 30);
+  addMountain(-206, -124, 40, 35);
+  addMountain(38, -232, 42, 33);
 
   // volcano
   const volcano = new THREE.Group();
-  volcano.position.set(-47, -2, -87);
+  const VOLC_SCALE = 1.25;
+  volcano.position.set(LOCATIONS.volcano.x, -2, LOCATIONS.volcano.z);
+  volcano.scale.setScalar(VOLC_SCALE);
   const vMat1 = new THREE.MeshStandardMaterial({ color: 0x4f5848, roughness: 1, flatShading: true });
   const vMat2 = new THREE.MeshStandardMaterial({ color: 0x3f483c, roughness: 0.98, flatShading: true });
   const vMat3 = new THREE.MeshStandardMaterial({ color: 0x343d34, roughness: 0.95, flatShading: true });
@@ -440,16 +444,17 @@ export function createEnvironment(scene) {
   env.lavaMat = lavaMat;
   env.smokePuffs = [];
   const smokeMat = new THREE.MeshBasicMaterial({ color: 0x6b7276, transparent: true, opacity: 0.3, depthWrite: false });
+  env.volcanoTop = new THREE.Vector3(LOCATIONS.volcano.x, -2 + 39.4 * VOLC_SCALE, LOCATIONS.volcano.z);
+  env.volcanoScale = VOLC_SCALE;
   for (let i = 0; i < 9; i++) {
     const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), smokeMat.clone());
-    puff.position.set(-47 + (Math.random() - 0.5) * 3, 37 + i * 2.4, -87);
+    puff.position.set(env.volcanoTop.x + (Math.random() - 0.5) * 4, env.volcanoTop.y + i * 3.0, env.volcanoTop.z);
     puff.userData = { phase: i / 9, drift: 0.4 + Math.random() * 0.6 };
     scene.add(puff);
     env.smokePuffs.push(puff);
   }
 
   // keep a reference for other builders
-  env.scene = scene;
   env.scene = scene;
   return env;
 }
