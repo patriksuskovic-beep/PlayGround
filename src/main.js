@@ -12,7 +12,7 @@ import {
   buildWorld, LOC, XS, ZS, BLOCKS, terrainHeight, collideCircle, segmentBlocked, blockCenter,
 } from './world.js'
 import {
-  createTRex, createVinny, createHuman, createCar, createEgg, createMarker, animateMarker,
+  createTRex, createVinny, createDinoPed, createCar, createEgg, createMarker, animateMarker,
   createCrate, createCanister, createLabelSprite,
 } from './models.js'
 import { G, glowTexture } from './geo.js'
@@ -809,7 +809,7 @@ function updateWorldIdle(dt, t) {
   vinnyTag.material.opacity = 0.92 + Math.sin(t * 3.1) * 0.06
 }
 
-// ── Pedestrians ──────────────────────────────────────────────────────────────
+// ── Dino pedestrians ─────────────────────────────────────────────────────────
 const PED_KEYS = ['hawaiian', 'touristPink', 'touristBlue', 'touristGreen', 'localYellow', 'localPurple',
   'suit', 'suitGrey', 'suitBurgundy', 'scientist', 'hawaiian', 'touristPink', 'touristBlue', 'localYellow']
 
@@ -867,8 +867,8 @@ function spawnPed(ped) {
   ped.x = s.x; ped.z = s.z; ped.zone = s.zone
   ped.state = 'walk'; ped.fleeTimer = 0; ped.speed = rand(2.6, 1.45)
   ped.yaw = rand(TAU); ped.walkPhase = rand(TAU); ped.target = null
-  ped.mesh = createHuman(pick(PED_KEYS))
-  ped.mesh.scale.setScalar(rand(1.1, 0.94))
+  ped.mesh = createDinoPed(pick(PED_KEYS))
+  ped.mesh.scale.setScalar(rand(1.06, 0.9))
   ped.mesh.position.set(ped.x, terrainHeight(ped.x, ped.z), ped.z)
   scene.add(ped.mesh)
   pickWanderTarget(ped)
@@ -951,9 +951,9 @@ function updatePeds(dt, t, idle = false) {
     }
     if (ped.mesh) {
       const y = terrainHeight(ped.x, ped.z)
-      ped.mesh.position.set(ped.x, y + Math.abs(Math.sin(ped.walkPhase)) * 0.06, ped.z)
+      ped.mesh.position.set(ped.x, y + Math.abs(Math.sin(ped.walkPhase)) * 0.07, ped.z)
       ped.mesh.rotation.y = ped.yaw
-      ped.mesh.rotation.z = Math.sin(ped.walkPhase) * 0.035
+      ped.mesh.rotation.z = Math.sin(ped.walkPhase) * 0.048
       ped.mesh.visible = ped.state !== 'gone'
     }
   }
@@ -1120,7 +1120,7 @@ function spawnCopFoot(type = 'ranger') {
   const hp = type === 'swat' ? 170 : type === 'cop' ? 95 : 70
   const speed = type === 'swat' ? 4.1 : type === 'cop' ? 5.4 : 4.8
   const pt = pickFootSpawn()
-  const mesh = createHuman(outfit)
+  const mesh = createDinoPed(outfit)
   mesh.scale.setScalar(1.04)
   mesh.position.set(pt.x, terrainHeight(pt.x, pt.z), pt.z)
   scene.add(mesh)
@@ -1336,9 +1336,9 @@ function updateCops(dt, t) {
         if (dist > 190) { removeCop(cop); continue }
       }
       const y = terrainHeight(cop.x, cop.z)
-      cop.mesh.position.set(cop.x, y + Math.abs(Math.sin(cop.walkPhase)) * 0.05, cop.z)
+      cop.mesh.position.set(cop.x, y + Math.abs(Math.sin(cop.walkPhase)) * 0.065, cop.z)
       cop.mesh.rotation.y = cop.yaw
-      cop.mesh.rotation.z = cop.stun > 0 ? Math.sin(t * 16) * 0.1 : 0
+      cop.mesh.rotation.z = cop.stun > 0 ? Math.sin(t * 16) * 0.1 : Math.sin(cop.walkPhase) * 0.045
     } else if (cop.kind === 'heli') {
       cop.angle += dt * 0.42
       const tx = px + Math.cos(cop.angle) * 26, tz = pz + Math.sin(cop.angle) * 26

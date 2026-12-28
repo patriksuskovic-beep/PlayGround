@@ -354,97 +354,324 @@ export function createVinny() {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-//  HUMANS — one vertex-coloured merged mesh per outfit (cheap, stylish)
+//  DINOSAUR CITIZENS — every NPC is a dino! One merged vertex-coloured mesh
+//  per role/palette (cheap, stylish, and prehistoric).
 // ════════════════════════════════════════════════════════════════════════════
-export const OUTFITS = {
-  hawaiian: { shirt: 0xff6b4a, pants: 0x2f8d9b, skin: 0xf1b98a, hair: 0x2a1b16, hat: 0xf7d36b, style: 'cap' },
-  touristPink: { shirt: 0xff7fa8, pants: 0xf0e2c0, skin: 0xe8a87c, hair: 0x5a3115, hat: 0xfff0d0, style: 'sunhat' },
-  touristBlue: { shirt: 0x4aa9ff, pants: 0xf1e5c8, skin: 0xc98a62, hair: 0x16161e, hat: 0x2c5d8f, style: 'cap' },
-  touristGreen: { shirt: 0x58d68d, pants: 0xf2d8a7, skin: 0xf6c9a0, hair: 0xb0552a, hat: 0xffd166, style: 'sunhat' },
-  localYellow: { shirt: 0xffd23f, pants: 0x3a4a6b, skin: 0x9a623e, hair: 0x141015, hat: 0x141015, style: 'none' },
-  localPurple: { shirt: 0xa66bff, pants: 0x1c2238, skin: 0xe1a37b, hair: 0x241511, hat: 0x222222, style: 'beanie' },
-  suit: { shirt: 0x303b58, pants: 0x222a40, skin: 0xe7b088, hair: 0x1b1410, hat: 0x303b58, style: 'tie' },
-  suitGrey: { shirt: 0x6e7387, pants: 0x3f4252, skin: 0x8a5a3c, hair: 0x101010, hat: 0x6e7387, style: 'tie' },
-  suitBurgundy: { shirt: 0x7a2738, pants: 0x34202b, skin: 0xf0bd97, hair: 0x3a2418, hat: 0x7a2738, style: 'tie' },
-  scientist: { shirt: 0xf2f4f7, pants: 0x3b4d66, skin: 0xe8b58f, hair: 0x2b2b33, hat: 0xf2f4f7, style: 'coat' },
-  ranger: { shirt: 0x4e6b3c, pants: 0x3a4a30, skin: 0xd9a479, hair: 0x3b2a1d, hat: 0x6b5a36, style: 'ranger' },
-  cop: { shirt: 0x1d2b4c, pants: 0x16213a, skin: 0xd9a479, hair: 0x241b14, hat: 0x101a30, style: 'cop' },
-  swat: { shirt: 0x171a24, pants: 0x11131b, skin: 0xc7946d, hair: 0x0b0b0f, hat: 0x232838, style: 'helmet' },
-  labTech: { shirt: 0x3ee0a5, pants: 0x1f2d44, skin: 0xf2c29e, hair: 0xd8c27a, hat: 0x1f2d44, style: 'cap' },
+export const DINO_NPC_SPECS = {
+  // species: raptor | trike | stego | parasaur
+  hawaiian: { species: 'raptor', main: 0xf47c52, dark: 0xc95336, belly: 0xffd7a8, accent: 0x2f8d9b, style: 'cap', hat: 0xf7d36b },
+  touristPink: { species: 'parasaur', main: 0xff86b0, dark: 0xd95a88, belly: 0xffe3ec, accent: 0xffd166, style: 'sunhat', hat: 0xfff0d0 },
+  touristBlue: { species: 'trike', main: 0x55aef5, dark: 0x2f78bd, belly: 0xd8efff, accent: 0xffd166, style: 'sunhat', hat: 0xf4f0dc },
+  touristGreen: { species: 'stego', main: 0x66c98a, dark: 0x3c9564, belly: 0xe2f2c8, accent: 0xffd166, plate: 0xff8a5c, plateAlt: 0xffd166, style: 'cap', hat: 0xffd166 },
+  localYellow: { species: 'raptor', main: 0xf2c14a, dark: 0xba8424, belly: 0xffedb0, accent: 0xe85d4a, style: 'none', hat: 0x141015 },
+  localPurple: { species: 'parasaur', main: 0xa77bff, dark: 0x6f49c4, belly: 0xe8dcff, accent: 0x45e0c0, style: 'beanie', hat: 0x2a2140 },
+  suit: { species: 'raptor', main: 0x5c7ab0, dark: 0x3d5584, belly: 0xd5def0, accent: 0xc4302b, style: 'tie', hat: 0x303b58, tie: 0xc4302b },
+  suitGrey: { species: 'trike', main: 0x8d93a8, dark: 0x5f6478, belly: 0xdfe2eb, accent: 0xffc857, style: 'tie', hat: 0x6e7387, tie: 0xc4302b },
+  suitBurgundy: { species: 'parasaur', main: 0xc04a62, dark: 0x822a40, belly: 0xffd8de, accent: 0xffc857, style: 'tie', hat: 0x7a2738, tie: 0xffd166 },
+  scientist: { species: 'stego', main: 0xc9e2ea, dark: 0x8ca8b8, belly: 0xf7fbfd, accent: 0x4be0c0, plate: 0x2fb7a0, plateAlt: 0x9ff2e2, style: 'coat', hat: 0xf2f4f7 },
+  ranger: { species: 'raptor', main: 0x6f9758, dark: 0x486b3a, belly: 0xe6d6a0, accent: 0xffd166, style: 'ranger', hat: 0x6b5a36 },
+  cop: { species: 'parasaur', main: 0x3f63a8, dark: 0x253f73, belly: 0xc9d8f5, accent: 0xffd166, style: 'cop', hat: 0x101a30 },
+  swat: { species: 'trike', main: 0x454f68, dark: 0x252c3d, belly: 0x9dabc8, accent: 0x8ad6ff, style: 'helmet', hat: 0x232838, hatScale: 1.06 },
+  labTech: { species: 'raptor', main: 0x5fd6b4, dark: 0x2f8c7b, belly: 0xe2fff5, accent: 0xffd166, style: 'cap', hat: 0x1f2d44 },
 }
 
-const _pedGeoCache = new Map()
-export function getPedGeometry(key) {
-  if (_pedGeoCache.has(key)) return _pedGeoCache.get(key)
-  const o = OUTFITS[key] || OUTFITS.localYellow
-  const parts = []
-  // legs + shoes
-  addPart(parts, G.box(0.21, 0.58, 0.25), o.pants, [-0.15, 0.34, 0])
-  addPart(parts, G.box(0.21, 0.58, 0.25), o.pants, [0.15, 0.34, 0])
-  addPart(parts, G.box(0.22, 0.11, 0.34), 0x1a1512, [-0.15, 0.06, -0.05])
-  addPart(parts, G.box(0.22, 0.11, 0.34), 0x1a1512, [0.15, 0.06, -0.05])
-  // torso
-  addPart(parts, G.box(0.56, 0.64, 0.32), o.shirt, [0, 0.94, 0])
-  // arms
-  addPart(parts, G.box(0.16, 0.56, 0.2), o.shirt, [-0.37, 0.93, 0], [0, 0, -0.08])
-  addPart(parts, G.box(0.16, 0.56, 0.2), o.shirt, [0.37, 0.93, 0], [0, 0, 0.08])
-  addPart(parts, G.box(0.14, 0.18, 0.18), o.skin, [-0.4, 0.58, 0])
-  addPart(parts, G.box(0.14, 0.18, 0.18), o.skin, [0.4, 0.58, 0])
-  // head + neck
-  addPart(parts, G.box(0.14, 0.12, 0.14), o.skin, [0, 1.3, 0])
-  addPart(parts, G.box(0.36, 0.38, 0.36), o.skin, [0, 1.54, 0])
-  // hair / hat
-  if (o.style === 'cap') {
-    addPart(parts, G.box(0.4, 0.14, 0.4), o.hat, [0, 1.75, 0])
-    addPart(parts, G.box(0.34, 0.06, 0.26), o.hat, [0, 1.7, -0.28])
-  } else if (o.style === 'sunhat') {
-    addPart(parts, G.cyl(0.26, 0.34, 0.08, 10), o.hat, [0, 1.73, 0])
-    addPart(parts, G.cyl(0.17, 0.2, 0.18, 10), o.hat, [0, 1.83, 0])
-    addPart(parts, G.cyl(0.2, 0.2, 0.05, 10), 0xff5a5a, [0, 1.75, 0])
-  } else if (o.style === 'beanie') {
-    addPart(parts, G.box(0.4, 0.2, 0.4), o.hat, [0, 1.77, 0])
-  } else if (o.style === 'tie') {
-    addPart(parts, G.box(0.4, 0.13, 0.4), o.hair, [0, 1.75, 0.01])
-    addPart(parts, G.box(0.38, 0.1, 0.39), o.hair, [0, 1.68, 0.05])
-    addPart(parts, G.box(0.1, 0.42, 0.04), 0xf3efe5, [0, 1.05, -0.17])
-    addPart(parts, G.box(0.08, 0.3, 0.05), 0xc4302b, [0, 1.08, -0.19])
-  } else if (o.style === 'coat') {
-    addPart(parts, G.box(0.62, 0.8, 0.36), 0xf2f4f7, [0, 0.9, 0.02])
-    addPart(parts, G.box(0.4, 0.14, 0.4), o.hair, [0, 1.75, 0])
-    addPart(parts, G.box(0.4, 0.06, 0.05), 0x1b1b24, [0, 1.58, -0.19])
-  } else if (o.style === 'ranger') {
-    addPart(parts, G.cyl(0.36, 0.38, 0.05, 10), o.hat, [0, 1.75, 0])
-    addPart(parts, G.cyl(0.18, 0.23, 0.18, 8), o.hat, [0, 1.84, 0])
-    addPart(parts, G.box(0.12, 0.1, 0.05), 0xf1c84b, [-0.17, 1.13, -0.17])
-  } else if (o.style === 'cop') {
-    addPart(parts, G.box(0.4, 0.12, 0.42), o.hat, [0, 1.77, 0])
-    addPart(parts, G.box(0.34, 0.06, 0.22), o.hat, [0, 1.72, -0.26])
-    addPart(parts, G.box(0.14, 0.1, 0.05), 0xf1c84b, [-0.16, 1.13, -0.17])
-    addPart(parts, G.box(0.4, 0.07, 0.05), 0x0b0e17, [0, 1.58, -0.19])
-  } else if (o.style === 'helmet') {
-    addPart(parts, G.box(0.44, 0.42, 0.46), o.hat, [0, 1.6, 0])
-    addPart(parts, G.box(0.36, 0.12, 0.06), 0x8ad6ff, [0, 1.62, -0.24])
-    addPart(parts, G.box(0.64, 0.74, 0.42), 0x202531, [0, 0.94, 0])
+const _dinoGeoCache = new Map()
+const DINO_SPHERE = G.sphere(1, 8, 6)
+const DINO_TOOTH = 0xf5ead0
+const DINO_NAIL = 0xf0e2c2
+
+function addDinoEyes(parts, x, y, z, r) {
+  for (const s of [-1, 1]) {
+    addPart(parts, DINO_SPHERE, 0x17121f, [s * x, y, z], [0, 0, 0], [r * 0.55, r, r])
+    addPart(parts, DINO_SPHERE, 0xffce4d, [s * (x + r * 0.42), y + r * 0.1, z - r * 0.22], [0, 0, 0], [r * 0.34, r * 0.46, r * 0.46])
+  }
+}
+function addDinoBrow(parts, x, y, z, color) {
+  for (const s of [-1, 1]) addPart(parts, G.box(0.18, 0.055, 0.22), color, [s * x, y, z], [0, 0, -s * 0.22])
+}
+function addToenails(parts, x, y, z, spread, r = 0.04, h = 0.13) {
+  for (let k = -1; k <= 1; k++) {
+    addPart(parts, G.cone(r, h, 5), DINO_NAIL, [x + k * spread, y, z], [-Math.PI / 2, 0, 0])
+  }
+}
+
+function addTorsoSuit(parts, c, pos, scale, frontY, frontZ, frontW = 0.3, tieLen = 0.34) {
+  const style = c.style
+  if (style === 'ranger') {
+    addPart(parts, G.box(0.13, 0.13, 0.06), c.accent, [frontW * 0.45, frontY + 0.08, frontZ], [0, 0, 0.785])
+    return
+  }
+  if (style !== 'tie' && style !== 'coat' && style !== 'cop' && style !== 'swat') return
+  const shellColor = style === 'coat' ? 0xf2f4f7 : c.hat
+  addPart(parts, DINO_SPHERE, shellColor, pos, [0, 0, 0], scale)
+  const zf = pos[2] - scale[2] - 0.015
+  const tieC = c.tie || c.accent
+  if (style === 'tie' || style === 'coat') {
+    addPart(parts, G.box(frontW * 0.62, 0.26, 0.07), 0xf7f4ea, [0, frontY + 0.06, zf])
+    for (const s of [-1, 1]) {
+      addPart(parts, G.box(0.085, 0.44, 0.075), style === 'coat' ? 0xcbd9df : shellColor, [s * frontW * 0.32, frontY + 0.05, zf - 0.005], [0, 0, -s * 0.28])
+    }
+  }
+  if (style === 'tie') {
+    addPart(parts, G.box(0.095, 0.09, 0.075), tieC, [0, frontY + 0.11, zf - 0.03])
+    addPart(parts, G.box(0.085, tieLen, 0.06), tieC, [0, frontY - tieLen / 2 + 0.02, zf - 0.045], [-0.05, 0, 0])
+  } else if (style === 'coat') {
+    addPart(parts, G.box(0.055, 0.34, 0.05), 0x8ea9b8, [0, frontY - 0.05, zf - 0.035])
+    addPart(parts, G.box(0.09, 0.09, 0.05), 0x263c46, [frontW * 0.3, frontY + 0.14, zf - 0.03], [0, 0, 0.785])
   } else {
-    addPart(parts, G.box(0.4, 0.14, 0.4), o.hair, [0, 1.74, 0.02])
-    addPart(parts, G.box(0.4, 0.12, 0.2), o.hair, [0, 1.66, 0.12])
+    addPart(parts, G.box(0.13, 0.13, 0.065), c.accent, [frontW * 0.36, frontY + 0.07, zf - 0.03], [0, 0, 0.785])
+    addPart(parts, G.box(0.24, 0.07, 0.065), c.accent, [0, frontY - 0.1, zf - 0.02])
+    addPart(parts, G.box(0.3, 0.09, 0.065), 0x121722, [0, frontY + 0.2, zf - 0.01])
+    if (style === 'swat') addPart(parts, G.box(0.12, 0.22, 0.09), 0x161c29, [-frontW * 0.4, frontY - 0.06, zf - 0.04])
   }
-  // sunglasses for some city folk
-  if (['cap', 'tie', 'none'].includes(o.style) && Math.random() < 0) {
-    addPart(parts, G.box(0.34, 0.07, 0.06), 0x111118, [0, 1.57, -0.19])
+}
+
+function addDinoHat(parts, c, at) {
+  const style = c.style
+  if (!['cap', 'sunhat', 'beanie', 'ranger', 'cop', 'helmet'].includes(style)) return
+  const k = at.scale || 1
+  const hx = at.x || 0, hy = at.y, hz = at.z
+  const col = c.hat
+  const pt = (dx, dy, dz) => [hx + dx * k, hy + dy * k, hz + dz * k]
+  const sc = (a, b, d) => [a * k, b * k, d * k]
+  if (style === 'cap') {
+    addPart(parts, DINO_SPHERE, col, pt(0, 0.06, 0.02), [0, 0, 0], sc(0.33, 0.16, 0.35))
+    addPart(parts, G.box(0.36 * k, 0.05 * k, 0.3 * k), col, pt(0, 0.025, -0.26), [-0.1, 0, 0])
+    addPart(parts, DINO_SPHERE, c.accent, pt(0, 0.21, 0.02), [0, 0, 0], sc(0.055, 0.055, 0.055))
+  } else if (style === 'sunhat') {
+    addPart(parts, G.cyl(0.46 * k, 0.52 * k, 0.055 * k, 12), col, pt(0, 0.035, 0))
+    addPart(parts, G.cyl(0.22 * k, 0.3 * k, 0.22 * k, 10), col, pt(0, 0.16, 0))
+    addPart(parts, G.cyl(0.3 * k, 0.315 * k, 0.055 * k, 10), c.accent, pt(0, 0.09, 0))
+    addPart(parts, DINO_SPHERE, c.accent, pt(0.28, 0.12, -0.1), [0, 0, 0], sc(0.07, 0.07, 0.07))
+  } else if (style === 'beanie') {
+    addPart(parts, DINO_SPHERE, col, pt(0, 0.1, 0), [0, 0, 0], sc(0.33, 0.21, 0.35))
+    addPart(parts, G.cyl(0.32 * k, 0.34 * k, 0.1 * k, 10), c.accent, pt(0, 0.035, 0))
+    addPart(parts, DINO_SPHERE, c.accent, pt(0, 0.3, 0), [0, 0, 0], sc(0.09, 0.09, 0.09))
+  } else if (style === 'ranger') {
+    addPart(parts, G.cyl(0.42 * k, 0.48 * k, 0.05 * k, 12), col, pt(0, 0.03, 0))
+    addPart(parts, G.cyl(0.17 * k, 0.26 * k, 0.24 * k, 8), col, pt(0, 0.16, 0))
+    addPart(parts, G.cyl(0.255 * k, 0.27 * k, 0.055 * k, 10), c.accent, pt(0, 0.09, 0))
+    addPart(parts, G.box(0.12 * k, 0.12 * k, 0.05 * k), c.accent, pt(0, 0.15, -0.24), [0, 0, 0.785])
+  } else if (style === 'cop') {
+    addPart(parts, G.cyl(0.25 * k, 0.31 * k, 0.2 * k, 8), col, pt(0, 0.11, 0.02))
+    addPart(parts, G.cyl(0.3 * k, 0.3 * k, 0.05 * k, 8), col, pt(0, 0.22, 0.02))
+    addPart(parts, G.box(0.46 * k, 0.05 * k, 0.28 * k), col, pt(0, 0.015, -0.27), [-0.1, 0, 0])
+    addPart(parts, G.box(0.11 * k, 0.11 * k, 0.05 * k), c.accent, pt(0, 0.12, -0.31), [0, 0, 0.785])
+    addPart(parts, G.box(0.3 * k, 0.04 * k, 0.05 * k), c.accent, pt(0, 0.03, -0.29))
+  } else if (style === 'helmet') {
+    addPart(parts, DINO_SPHERE, col, pt(0, 0.07, 0), [0, 0, 0], sc(0.46, 0.32, 0.46))
+    addPart(parts, G.box(0.5 * k, 0.11 * k, 0.12 * k), c.accent, pt(0, 0.02, -0.36))
+    for (const s of [-1, 1]) addPart(parts, G.box(0.09 * k, 0.24 * k, 0.34 * k), c.dark || col, pt(s * 0.43, -0.03, -0.02))
+    addPart(parts, G.box(0.07 * k, 0.09 * k, 0.42 * k), c.accent, pt(0, 0.33, 0))
   }
+}
+
+function buildRaptor(parts, c) {
+  const { main, dark, belly, accent } = c
+  // torso + belly
+  addPart(parts, DINO_SPHERE, main, [0, 1.3, 0.06], [-0.06, 0, 0], [0.46, 0.53, 0.78])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.16, -0.1], [0, 0, 0], [0.34, 0.37, 0.56])
+  // neck + head
+  addPart(parts, DINO_SPHERE, main, [0, 1.68, -0.43], [-0.45, 0, 0], [0.24, 0.44, 0.26])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.6, -0.57], [-0.45, 0, 0], [0.14, 0.29, 0.14])
+  addPart(parts, DINO_SPHERE, main, [0, 2.02, -0.8], [0, 0, 0], [0.25, 0.26, 0.32])
+  addPart(parts, DINO_SPHERE, main, [0, 1.96, -1.14], [0, 0, 0], [0.2, 0.16, 0.34])
+  addPart(parts, G.box(0.32, 0.07, 0.38), 0x3d2029, [0, 1.815, -1.16])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.76, -1.1], [0, 0, 0], [0.16, 0.06, 0.27])
+  for (const s of [-1, 1]) addPart(parts, DINO_SPHERE, dark, [s * 0.07, 2.0, -1.45], [0, 0, 0], [0.03, 0.025, 0.03])
+  addDinoEyes(parts, 0.205, 2.07, -1.01, 0.075)
+  addDinoBrow(parts, 0.21, 2.16, -1.0, dark)
+  // teeth + crest feathers
+  for (const s of [-1, 1]) {
+    for (const [tz, tx] of [[-1.33, 0.155], [-1.15, 0.15], [-0.97, 0.13]]) {
+      addPart(parts, G.cone(0.033, 0.13, 5), DINO_TOOTH, [s * tx, 1.79, tz], [Math.PI, 0, 0])
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    addPart(parts, G.cone(0.065, 0.3 - i * 0.04, 5), accent, [0, 2.29 - i * 0.02, -0.86 + i * 0.13], [0.65 + i * 0.16, 0, 0])
+  }
+  // tiny arms
+  for (const s of [-1, 1]) {
+    addPart(parts, G.box(0.09, 0.3, 0.12), main, [s * 0.38, 1.43, -0.4], [-0.8, 0, s * 0.18])
+    addPart(parts, G.box(0.075, 0.24, 0.1), dark, [s * 0.42, 1.27, -0.57], [-0.7, 0, s * 0.12])
+    addPart(parts, G.cone(0.035, 0.12, 5), DINO_TOOTH, [s * 0.42, 1.15, -0.65], [-2.3, 0, 0])
+    addPart(parts, G.cone(0.03, 0.1, 5), DINO_TOOTH, [s * 0.47, 1.16, -0.63], [-2.3, 0, 0])
+  }
+  // legs
+  for (const s of [-1, 1]) {
+    addPart(parts, DINO_SPHERE, main, [s * 0.27, 0.9, 0.11], [0, 0, 0], [0.2, 0.34, 0.27])
+    addPart(parts, G.cyl(0.085, 0.11, 0.48, 6), dark, [s * 0.29, 0.51, 0.02], [0.3, 0, 0])
+    addPart(parts, DINO_SPHERE, dark, [s * 0.29, 0.2, -0.03], [0, 0, 0], [0.11, 0.16, 0.14])
+    addPart(parts, G.box(0.2, 0.11, 0.44), dark, [s * 0.29, 0.075, -0.18])
+    addToenails(parts, s * 0.29, 0.07, -0.41, 0.065, 0.035, 0.13)
+  }
+  // striped tail
+  addPart(parts, DINO_SPHERE, main, [0, 1.22, 0.68], [0.08, 0, 0], [0.32, 0.33, 0.5])
+  addPart(parts, DINO_SPHERE, accent, [0, 1.24, 0.74], [0.08, 0, 0], [0.335, 0.345, 0.065])
+  addPart(parts, DINO_SPHERE, main, [0.02, 1.14, 1.12], [0.04, 0, 0], [0.24, 0.25, 0.43])
+  addPart(parts, DINO_SPHERE, accent, [0.03, 1.13, 1.18], [0.04, 0, 0], [0.252, 0.262, 0.055])
+  addPart(parts, DINO_SPHERE, dark, [0.06, 1.08, 1.52], [0, 0, 0], [0.16, 0.17, 0.37])
+  addPart(parts, G.cone(0.12, 0.46, 6), dark, [0.1, 1.04, 1.86], [Math.PI / 2, 0, 0])
+  addTorsoSuit(parts, c, [0, 1.33, 0.05], [0.485, 0.4, 0.8], 1.33, -0.75, 0.34, 0.38)
+  return { y: 2.24, z: -0.82, scale: 0.98 }
+}
+
+function buildParasaur(parts, c) {
+  const { main, dark, belly, accent } = c
+  // torso + belly
+  addPart(parts, DINO_SPHERE, main, [0, 1.22, 0.08], [-0.04, 0, 0], [0.42, 0.52, 0.74])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.1, -0.06], [0, 0, 0], [0.31, 0.38, 0.55])
+  // upright neck + crested head
+  addPart(parts, DINO_SPHERE, main, [0, 1.68, -0.42], [-0.42, 0, 0], [0.23, 0.45, 0.25])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.64, -0.54], [-0.42, 0, 0], [0.14, 0.3, 0.14])
+  addPart(parts, DINO_SPHERE, main, [0, 2.06, -0.72], [0, 0, 0], [0.23, 0.24, 0.32])
+  addPart(parts, DINO_SPHERE, main, [0, 2.0, -1.06], [0, 0, 0], [0.21, 0.14, 0.34])
+  addPart(parts, DINO_SPHERE, dark, [0, 1.97, -1.31], [0, 0, 0], [0.17, 0.1, 0.2])
+  addPart(parts, G.box(0.3, 0.055, 0.36), 0x3d2029, [0, 1.94, -1.12])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.9, -1.04], [0, 0, 0], [0.15, 0.055, 0.26])
+  for (const s of [-1, 1]) addPart(parts, DINO_SPHERE, dark, [s * 0.08, 2.04, -1.34], [0, 0, 0], [0.028, 0.025, 0.03])
+  addDinoEyes(parts, 0.195, 2.12, -0.9, 0.072)
+  addDinoBrow(parts, 0.2, 2.2, -0.88, dark)
+  // sweeping head crest
+  addPart(parts, G.cyl(0.05, 0.1, 0.74, 6), accent, [0, 2.4, -0.36], [0.78, 0, 0])
+  addPart(parts, DINO_SPHERE, accent, [0, 2.68, -0.08], [0, 0, 0], [0.095, 0.095, 0.125])
+  // tiny arms
+  for (const s of [-1, 1]) {
+    addPart(parts, G.box(0.085, 0.28, 0.11), main, [s * 0.35, 1.43, -0.38], [-0.8, 0, s * 0.18])
+    addPart(parts, G.box(0.07, 0.22, 0.095), dark, [s * 0.39, 1.27, -0.54], [-0.7, 0, s * 0.12])
+    addPart(parts, G.cone(0.033, 0.11, 5), DINO_TOOTH, [s * 0.39, 1.16, -0.62], [-2.3, 0, 0])
+  }
+  // legs
+  for (const s of [-1, 1]) {
+    addPart(parts, DINO_SPHERE, main, [s * 0.25, 0.9, 0.11], [0, 0, 0], [0.19, 0.34, 0.26])
+    addPart(parts, G.cyl(0.08, 0.105, 0.48, 6), dark, [s * 0.27, 0.52, 0.02], [0.28, 0, 0])
+    addPart(parts, DINO_SPHERE, dark, [s * 0.27, 0.2, -0.03], [0, 0, 0], [0.1, 0.15, 0.13])
+    addPart(parts, G.box(0.19, 0.1, 0.42), dark, [s * 0.27, 0.07, -0.17])
+    addToenails(parts, s * 0.27, 0.065, -0.39, 0.06, 0.033, 0.12)
+  }
+  // striped tail
+  addPart(parts, DINO_SPHERE, main, [0, 1.18, 0.66], [0.08, 0, 0], [0.3, 0.32, 0.46])
+  addPart(parts, DINO_SPHERE, accent, [0, 1.17, 0.74], [0.08, 0, 0], [0.31, 0.33, 0.06])
+  addPart(parts, DINO_SPHERE, main, [0.02, 1.1, 1.08], [0.04, 0, 0], [0.22, 0.24, 0.4])
+  addPart(parts, DINO_SPHERE, accent, [0.025, 1.09, 1.14], [0.04, 0, 0], [0.232, 0.252, 0.052])
+  addPart(parts, DINO_SPHERE, dark, [0.05, 1.04, 1.46], [0, 0, 0], [0.15, 0.16, 0.34])
+  addPart(parts, G.cone(0.11, 0.42, 6), dark, [0.08, 1.0, 1.78], [Math.PI / 2, 0, 0])
+  addTorsoSuit(parts, c, [0, 1.31, 0.05], [0.445, 0.37, 0.78], 1.32, -0.69, 0.31, 0.36)
+  return { y: 2.25, z: -0.78, scale: 0.95 }
+}
+
+function buildTrike(parts, c) {
+  const { main, dark, belly, accent } = c
+  // barrel body + shoulder hump
+  addPart(parts, DINO_SPHERE, main, [0, 0.98, 0.12], [0, 0, 0], [0.64, 0.55, 0.82])
+  addPart(parts, DINO_SPHERE, main, [0, 1.16, -0.3], [0, 0, 0], [0.56, 0.48, 0.5])
+  addPart(parts, DINO_SPHERE, belly, [0, 0.8, 0.04], [0, 0, 0], [0.48, 0.34, 0.6])
+  // neck + head + beak
+  addPart(parts, DINO_SPHERE, main, [0, 1.04, -0.66], [0, 0, 0], [0.36, 0.33, 0.4])
+  addPart(parts, DINO_SPHERE, main, [0, 1.08, -1.0], [0, 0, 0], [0.37, 0.33, 0.44])
+  addPart(parts, DINO_SPHERE, belly, [0, 0.86, -1.16], [0, 0, 0], [0.24, 0.15, 0.3])
+  addPart(parts, G.cone(0.17, 0.34, 6), dark, [0, 0.95, -1.46], [-Math.PI / 2, 0, 0], [1, 1, 0.72])
+  addDinoEyes(parts, 0.34, 1.14, -1.04, 0.085)
+  addDinoBrow(parts, 0.33, 1.25, -1.02, dark)
+  // big neck frill
+  addPart(parts, DINO_SPHERE, accent, [0, 1.42, -0.65], [0.25, 0, 0], [0.72, 0.6, 0.14])
+  addPart(parts, DINO_SPHERE, main, [0, 1.4, -0.72], [0.25, 0, 0], [0.55, 0.45, 0.12])
+  addPart(parts, DINO_SPHERE, belly, [0, 1.42, -0.79], [0.25, 0, 0], [0.3, 0.24, 0.08])
+  addPart(parts, G.cone(0.11, 0.28, 5), accent, [0, 2.07, -0.56], [0.28, 0, 0])
+  for (const s of [-1, 1]) {
+    addPart(parts, G.cone(0.1, 0.26, 5), accent, [s * 0.39, 1.97, -0.56], [0.28, 0, -s * 0.55])
+    addPart(parts, G.cone(0.09, 0.24, 5), accent, [s * 0.67, 1.74, -0.58], [0.28, 0, -s * 1.0])
+    addPart(parts, G.cone(0.085, 0.52, 6), DINO_TOOTH, [s * 0.25, 1.32, -1.22], [-1.02, 0, -s * 0.18])
+  }
+  addPart(parts, G.cone(0.075, 0.28, 6), DINO_TOOTH, [0, 1.06, -1.46], [-1.22, 0, 0])
+  // four sturdy legs
+  for (const s of [-1, 1]) {
+    addPart(parts, DINO_SPHERE, main, [s * 0.45, 0.56, -0.32], [0, 0, 0], [0.2, 0.31, 0.25])
+    addPart(parts, G.cyl(0.13, 0.17, 0.44, 7), dark, [s * 0.47, 0.27, -0.32])
+    addPart(parts, G.cyl(0.19, 0.21, 0.12, 8), dark, [s * 0.47, 0.075, -0.36])
+    addToenails(parts, s * 0.47, 0.07, -0.56, 0.085, 0.04, 0.14)
+    addPart(parts, DINO_SPHERE, main, [s * 0.47, 0.58, 0.47], [0, 0, 0], [0.22, 0.33, 0.27])
+    addPart(parts, G.cyl(0.145, 0.18, 0.45, 7), dark, [s * 0.49, 0.28, 0.47])
+    addPart(parts, G.cyl(0.2, 0.22, 0.12, 8), dark, [s * 0.49, 0.075, 0.41])
+    addToenails(parts, s * 0.49, 0.07, 0.2, 0.09, 0.04, 0.14)
+  }
+  // tail
+  addPart(parts, DINO_SPHERE, main, [0, 0.88, 0.98], [-0.1, 0, 0], [0.34, 0.3, 0.44])
+  addPart(parts, DINO_SPHERE, dark, [0.03, 0.8, 1.36], [0, 0, 0], [0.22, 0.2, 0.35])
+  addPart(parts, G.cone(0.12, 0.42, 6), dark, [0.05, 0.76, 1.66], [Math.PI / 2, 0, 0])
+  addTorsoSuit(parts, c, [0, 0.98, 0.04], [0.67, 0.4, 0.87], 0.98, -0.74, 0.38, 0.34)
+  return { y: 1.4, z: -1.0, scale: 0.95 }
+}
+
+function buildStego(parts, c) {
+  const { main, dark, belly, accent } = c
+  const plateA = c.plate || accent
+  const plateB = c.plateAlt || accent
+  // arched body
+  addPart(parts, DINO_SPHERE, main, [0, 1.04, 0.12], [0, 0, 0], [0.58, 0.56, 0.88])
+  addPart(parts, DINO_SPHERE, main, [0, 1.24, 0.02], [0, 0, 0], [0.46, 0.36, 0.58])
+  addPart(parts, DINO_SPHERE, belly, [0, 0.84, 0.12], [0, 0, 0], [0.44, 0.34, 0.68])
+  // small low head
+  addPart(parts, DINO_SPHERE, main, [0, 1.1, -0.58], [-0.18, 0, 0], [0.25, 0.32, 0.32])
+  addPart(parts, DINO_SPHERE, main, [0, 1.0, -0.94], [0, 0, 0], [0.25, 0.24, 0.32])
+  addPart(parts, DINO_SPHERE, main, [0, 0.92, -1.22], [0, 0, 0], [0.18, 0.16, 0.26])
+  addPart(parts, G.cone(0.1, 0.24, 6), dark, [0, 0.9, -1.48], [-Math.PI / 2, 0, 0], [1, 1, 0.8])
+  addPart(parts, DINO_SPHERE, belly, [0, 0.83, -1.06], [0, 0, 0], [0.17, 0.07, 0.28])
+  addDinoEyes(parts, 0.19, 1.04, -1.08, 0.07)
+  addDinoBrow(parts, 0.19, 1.12, -1.06, dark)
+  // four legs
+  for (const s of [-1, 1]) {
+    addPart(parts, DINO_SPHERE, main, [s * 0.42, 0.56, -0.34], [0, 0, 0], [0.2, 0.3, 0.25])
+    addPart(parts, G.cyl(0.13, 0.17, 0.44, 7), dark, [s * 0.44, 0.27, -0.34])
+    addPart(parts, G.cyl(0.19, 0.21, 0.12, 8), dark, [s * 0.44, 0.075, -0.38])
+    addToenails(parts, s * 0.44, 0.07, -0.58, 0.085, 0.04, 0.14)
+    addPart(parts, DINO_SPHERE, main, [s * 0.45, 0.56, 0.5], [0, 0, 0], [0.22, 0.32, 0.27])
+    addPart(parts, G.cyl(0.145, 0.18, 0.45, 7), dark, [s * 0.47, 0.28, 0.5])
+    addPart(parts, G.cyl(0.2, 0.22, 0.12, 8), dark, [s * 0.47, 0.075, 0.44])
+    addToenails(parts, s * 0.47, 0.07, 0.24, 0.09, 0.04, 0.14)
+  }
+  // tail with thagomizer spikes
+  addPart(parts, DINO_SPHERE, main, [0.02, 0.94, 0.96], [-0.08, 0, 0], [0.32, 0.29, 0.42])
+  addPart(parts, DINO_SPHERE, dark, [0.05, 0.84, 1.32], [0, 0, 0], [0.21, 0.19, 0.35])
+  addPart(parts, G.cone(0.11, 0.4, 6), dark, [0.08, 0.78, 1.62], [Math.PI / 2, 0, 0])
+  for (const s of [-1, 1]) {
+    addPart(parts, G.cone(0.075, 0.36, 6), DINO_TOOTH, [0.04 + s * 0.14, 1.02, 1.36], [0, 0, -s * 1.05])
+    addPart(parts, G.cone(0.06, 0.28, 6), DINO_TOOTH, [0.06 + s * 0.11, 0.9, 1.64], [0, 0, -s * 1.05])
+  }
+  // back plates
+  const plates = [
+    [-0.5, 1.4, 0.2, 0.36], [-0.18, 1.52, 0.27, 0.48], [0.16, 1.56, 0.31, 0.56],
+    [0.52, 1.48, 0.28, 0.52], [0.86, 1.3, 0.24, 0.44], [1.12, 1.14, 0.19, 0.34], [1.4, 0.98, 0.14, 0.26],
+  ]
+  for (let i = 0; i < plates.length; i++) {
+    const [pz, baseY, r, h] = plates[i]
+    addPart(parts, G.cone(r, h, 4), i % 2 ? plateA : plateB, [0, baseY + h * 0.44, pz], [0.1, 0, 0], [1, 1, 0.28])
+  }
+  addTorsoSuit(parts, c, [0, 1.05, 0.05], [0.61, 0.39, 0.91], 1.06, -0.78, 0.34, 0.32)
+  return { y: 1.2, z: -0.98, scale: 0.82 }
+}
+
+export function getDinoPedGeometry(key) {
+  if (_dinoGeoCache.has(key)) return _dinoGeoCache.get(key)
+  const spec = DINO_NPC_SPECS[key] || DINO_NPC_SPECS.localYellow
+  const parts = []
+  const builder = { raptor: buildRaptor, trike: buildTrike, stego: buildStego, parasaur: buildParasaur }[spec.species] || buildRaptor
+  const anchor = builder(parts, spec)
+  addDinoHat(parts, spec, { ...anchor, scale: (anchor.scale || 1) * (spec.hatScale || 1) })
   const geo = finishParts(parts)
-  _pedGeoCache.set(key, geo)
+  _dinoGeoCache.set(key, geo)
   return geo
 }
 
-let _pedMat = null
-export function getPedMaterial() {
-  if (!_pedMat) _pedMat = new THREE.MeshLambertMaterial({ vertexColors: true })
-  return _pedMat
+let _dinoMat = null
+export function getDinoPedMaterial() {
+  if (!_dinoMat) _dinoMat = new THREE.MeshLambertMaterial({ vertexColors: true })
+  return _dinoMat
 }
-export function createHuman(key) {
-  const mesh = new THREE.Mesh(getPedGeometry(key), getPedMaterial())
+export function createDinoPed(key) {
+  const spec = DINO_NPC_SPECS[key] || DINO_NPC_SPECS.localYellow
+  const mesh = new THREE.Mesh(getDinoPedGeometry(key), getDinoPedMaterial())
+  mesh.userData = { dino: true, species: spec.species }
   return mesh
 }
 
