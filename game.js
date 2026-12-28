@@ -974,26 +974,55 @@
     ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
   }
 
-  function drawChickenLeg(phase, far, air, sliding, bobY) {
-    let stride, lift;
-    if (sliding) { stride = -14 + Math.sin(phase * 2 + (far ? 0.9 : 0)) * 3; lift = 1; }
-    else if (air) { stride = far ? 13 : -11; lift = far ? 17 : 9; }
-    else { stride = Math.cos(phase + (far ? Math.PI : 0)) * 19; lift = Math.max(0, Math.sin(phase + (far ? Math.PI : 0))) * 15; }
-    const hx = far ? -8 : 4;
-    const hy = bobY - 30;
+  function drawChickenLeg(phase, far, air, sliding, bobY, vy) {
+    const p = phase + (far ? Math.PI : 0);
+    let stride, lift, bend;
+    if (sliding) {
+      // both feet slide out in front
+      stride = 14 + Math.sin(phase * 2 + (far ? 0.9 : 0)) * 2.2 + (far ? -3 : 0);
+      lift = 0.5;
+      bend = 1.5;
+    } else if (air) {
+      // tucked front leg + trailing back leg while rising; both reach down to land
+      const fall = clamp(-(vy || 0) / 900, 0, 1);
+      stride = far ? lerp(-14, -7, fall) : lerp(9, 15, fall);
+      lift = far ? lerp(10, 6, fall) : lerp(18, 9, fall);
+      bend = far ? 7 : 6;
+    } else {
+      const c = Math.cos(p), s = Math.sin(p);
+      stride = c * 18;
+      lift = Math.max(0, s) * 15;
+      bend = 3 + Math.max(0, s) * 6;
+    }
+    const hx = far ? -7 : 5;
+    const hy = bobY - 33;
     const fx = hx + stride;
-    const fy = -lift + (air ? -5 : 0);
-    const kx = (hx + fx) / 2 + (air || sliding ? 8 : 5);
-    const ky = (hy + fy) / 2 - 3;
-    const inner = far ? '#de7b24' : '#f3922f';
-    strokeLimbs([[hx, hy], [kx, ky], [fx, fy]], INK, 9.5, inner, 5);
-    // foot
+    const fy = -lift;
+    // Hock joint sits behind the leg line — bird legs bend backwards.
+    const kx = hx + (fx - hx) * 0.42 - bend;
+    const ky = hy + (fy - hy) * 0.5 + (air || sliding ? 0 : 1.5);
+    const inner = far ? '#d97a22' : '#f59a36';
+    const outline = far ? '#241531' : INK;
+    strokeLimbs([[hx, hy], [kx, ky], [fx, fy]], outline, far ? 8 : 8.6, inner, far ? 3.8 : 4.4);
+
+    // Three-toed foot: toes dangle while the leg is lifted and flatten on the ground.
+    const tilt = sliding ? -0.05 : clamp(lift * 0.03, 0, 0.55) + (air ? 0.1 : 0);
+    const toes = [[13.5, 0.4, 4.2], [10, 5.4, 3.7], [-8.5, 1.8, 3.3]];
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(tilt);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = INK; ctx.lineWidth = 8.4;
-    ctx.beginPath(); ctx.moveTo(fx - 2, fy); ctx.lineTo(fx + 10, fy); ctx.lineTo(fx + 17, fy - 0.6); ctx.stroke();
-    ctx.strokeStyle = inner; ctx.lineWidth = 4.1;
-    ctx.beginPath(); ctx.moveTo(fx - 2, fy); ctx.lineTo(fx + 10, fy); ctx.lineTo(fx + 17, fy - 0.6); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(fx + 5, fy + 0.5); ctx.lineTo(fx + 9, fy + 4.2); ctx.stroke();
+    ctx.strokeStyle = outline;
+    for (const [dx, dy, w] of toes) {
+      ctx.lineWidth = w + 3.6;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, dy); ctx.stroke();
+    }
+    ctx.strokeStyle = inner;
+    for (const [dx, dy, w] of toes) {
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, dy); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawChickenLocal(o) {
@@ -1021,8 +1050,8 @@
     ctx.restore();
 
     // legs
-    drawChickenLeg(ph, true, air, o.sliding, bobY);
-    drawChickenLeg(ph, false, air, o.sliding, bobY);
+    drawChickenLeg(ph, true, air, o.sliding, bobY, o.vy || 0);
+    drawChickenLeg(ph, false, air, o.sliding, bobY, o.vy || 0);
 
     // body
     ctx.save();
@@ -1251,22 +1280,25 @@
   }
 
   function drawOwnerLeg(p, far, up) {
-    const hipX = far ? -6 : 3;
-    const hipY = -65 + up * 0.35;
+    const hipX = far ? -8 : 4;
+    const hipY = -66 + up * 0.35;
     const stride = Math.cos(p) * 25;
-    const lift = Math.max(0, Math.sin(p)) * 22;
+    const lift = Math.max(0, Math.sin(p)) * 20;
     const fx = hipX + stride;
     const fy = -lift;
-    const kx = (hipX + fx) / 2 + 12;
+    const kx = (hipX + fx) / 2 + 12 + lift * 0.15;
     const ky = (hipY + fy) / 2 - 1;
-    strokeLimbs([[hipX, hipY], [kx, ky], [fx, fy]], INK, 23, far ? '#2b2447' : '#39305b', 15);
+    strokeLimbs([[hipX, hipY], [kx, ky], [fx, fy]], INK, 22, far ? '#221c38' : '#3b3160', 15);
     ctx.save();
     ctx.translate(fx + 4, fy - 5);
-    ctx.rotate(clamp(stride * 0.006, -0.18, 0.18));
+    ctx.rotate(clamp(stride * 0.006, -0.18, 0.18) + lift * 0.008);
     rrect(ctx, -10, -6.6, 27, 12.6, 6.3);
-    paint(ctx, far ? '#1b1427' : '#251a31', INK, 3.5);
-    ctx.strokeStyle = 'rgba(255,242,217,.24)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-4, -3.4); ctx.lineTo(9, -3.4); ctx.stroke();
+    paint(ctx, far ? '#5a3923' : '#7c4e2f', INK, 3.5);
+    // sole + polish highlight
+    ctx.strokeStyle = far ? '#d8bd93' : '#f3dcb6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5.5, 4.4); ctx.lineTo(12.5, 4.4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,242,217,.32)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-4, -3.4); ctx.lineTo(8, -3.4); ctx.stroke();
     ctx.restore();
   }
 
