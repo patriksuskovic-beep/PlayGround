@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b1a33" />
+  <meta name="description" content="Cluck & Dash — help a runaway chicken outrun the KFC owner in a farm-fresh endless runner." />
+  <title>Cluck &amp; Dash — Outrun the KFC Owner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='7' y='9' width='26' height='27' rx='5' fill='%23e24832' stroke='%232b1a33' stroke-width='3'/%3E%3Cpath d='M7 14h26' stroke='%23fff2d9' stroke-width='4'/%3E%3Cpath d='M12 18v14M20 18v14M28 18v14' stroke='%23fff2d9' stroke-width='2.6'/%3E%3C/svg%3E" />
+  <link rel="preload" href="assets/fonts/lilita-one-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-state="ready">
+  <div id="app">
+    <canvas id="game" tabindex="0" aria-label="Cluck and Dash game. A chicken runs along a farm road while a KFC owner chases behind."></canvas>
+    <div class="screen-fx" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="hit-vignette" id="hit-vignette" aria-hidden="true"></div>
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="brand" aria-label="Cluck and Dash">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <path d="M9.5 12h21l-3.2 21a2 2 0 0 1-2 1.7H14.7a2 2 0 0 1-2-1.7L9.5 12z" fill="#e24832" stroke="#2b1a33" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M14 14.5l1.2 18.8M20 14.5v19M26 14.5l-1.2 18.8" stroke="#fff2d9" stroke-width="2.8" stroke-linecap="round" opacity=".92"/>
+            <ellipse cx="20" cy="25" rx="9" ry="5.2" fill="#fff2d9"/>
+            <text x="20" y="27.6" text-anchor="middle" font-family="'Lilita One', sans-serif" font-size="7.8" fill="#c9342a">KFC</text>
+            <rect x="7" y="9" width="26" height="5.6" rx="2.8" fill="#fff2d9" stroke="#2b1a33" stroke-width="2.4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>CLUCK &amp; DASH</strong>
+          <small>ESCAPE THE FRYER</small>
+        </span>
+      </div>
+
+      <!-- HUD (visible while playing / paused / over) -->
+      <div class="hud" id="hud" aria-label="Run stats">
+        <div class="stat stat-score">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score">000,000</span>
+        </div>
+        <div class="stat stat-best">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best">000,000</span>
+        </div>
+        <div class="stat stat-corn" title="Golden corn collected">
+          <svg class="corn-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.7 3.2c2.6-1.2 5 .4 4.5 3.3-.5 2.9-3.4 8-6.2 11.2C9.6 18.6 6 16.3 5.6 13c-.4-3 3.2-8 9.1-9.8z" fill="#ffc43d" stroke="#2b1a33" stroke-width="1.8"/>
+            <path d="M8.8 11.5l7.2 5M10.6 8.2l7.3 5.1M13 5.5l5.2 3.7" stroke="#e58e1c" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M7.4 13.2C4.7 13 2.8 14 2 16.2c2.5 1.2 5.1.6 7.6-1.6z" fill="#5eb36a" stroke="#2b1a33" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M8.7 16.7c1.7 2.3 4.2 3 7 2.2-.9-2.5-3.2-3.8-6.3-3.6z" fill="#5eb36a" stroke="#2b1a33" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <span class="stat-value" id="corn">0</span>
+        </div>
+        <div class="hearts" id="hearts" role="img" aria-label="3 of 3 hearts left">
+          <svg class="heart" data-heart="0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <svg class="heart" data-heart="1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <svg class="heart" data-heart="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <div class="chase-meter" id="chase-meter" title="How close the KFC owner is">
+          <span class="chase-label">Owner</span>
+          <div class="chase-track"><span class="chase-fill" id="chase-fill"></span></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="true" title="Sound on/off">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.8l4.7 3.8V5.4L7.8 9.2H4z" fill="currentColor"/><path d="M15.8 8.6a5 5 0 0 1 0 6.8M18.4 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.8l4.7 3.8V5.4L7.8 9.2H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="5" width="4.2" height="14" rx="1.4" fill="currentColor"/><rect x="13.6" y="5" width="4.2" height="14" rx="1.4" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Start screen -->
+    <section id="start-screen" class="overlay overlay-start" aria-label="Start screen">
+      <div class="start-hero">
+        <span class="hero-spark spark-left" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M24 2l4.4 15.6L44 14l-12 10 12 10-15.6-3.6L24 46l-4.4-15.6L4 34l12-10L4 14l15.6 3.6z" fill="#ffc43d" stroke="#2b1a33" stroke-width="3" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="hero-spark spark-right" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M24 4l5 13.8L43 13l-9.8 11L43 35l-14-4.8L24 44l-5-13.8L5 35l9.8-11L5 13l14 4.8z" fill="#fff2d9" stroke="#2b1a33" stroke-width="3" stroke-linejoin="round"/></svg>
+        </span>
+
+        <p class="hero-eyebrow"><span class="eyebrow-dot"></span> FRESH OFF THE FARM <span class="eyebrow-star">✦</span> HOT ON YOUR TAIL</p>
+        <h1 class="hero-title" aria-label="Cluck and Dash">
+          <span class="title-word">CLUCK</span>
+          <span class="title-amp">&amp;</span>
+          <span class="title-word">DASH</span>
+        </h1>
+        <p class="hero-tagline">The KFC owner wants you for dinner. <strong>You have other plans.</strong></p>
+
+        <div class="start-actions">
+          <button id="start-btn" class="btn btn-primary btn-hero" type="button" aria-label="Start Game">
+            <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.3v13.4a1 1 0 0 0 1.55.83l10-6.7a1 1 0 0 0 0-1.66l-10-6.7a1 1 0 0 0-1.55.83z" fill="currentColor"/></svg></span>
+            <span class="btn-label">Start Game</span>
+            <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="how-btn" class="btn btn-ghost" type="button">
+            <span class="how-mark" aria-hidden="true">?</span>
+            <span>How to play</span>
+          </button>
+        </div>
+
+        <ul class="start-meta" aria-label="Keyboard controls">
+          <li><kbd>Space</kbd><span>Jump</span></li>
+          <li><kbd>↓</kbd><span>Slide</span></li>
+          <li><kbd>P</kbd><span>Pause</span></li>
+        </ul>
+
+        <div class="start-best" id="start-best-chip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.8 6.4.93-4.63 4.5 1.1 6.37L12 17.2l-5.72 3 1.1-6.37-4.63-4.5 6.4-.93z" fill="#ffc43d" stroke="#2b1a33" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="start-best-label">Personal best</span>
+          <strong id="start-best">000,000</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch controls -->
+    <div class="mobile-controls" id="mobile-controls" aria-label="Touch controls">
+      <button id="btn-jump" class="touch-btn touch-jump" type="button" aria-label="Jump">
+        <span class="touch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.5L12 5l6 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="touch-text"><strong>JUMP</strong><small>tap</small></span>
+      </button>
+      <button id="btn-slide" class="touch-btn touch-slide" type="button" aria-label="Slide">
+        <span class="touch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12.5L12 19l6-6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="touch-text"><strong>SLIDE</strong><small>hold</small></span>
+      </button>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- How to play -->
+    <div class="modal" id="how-modal" role="dialog" aria-modal="true" aria-labelledby="how-title" hidden>
+      <div class="modal-backdrop" data-close="how"></div>
+      <div class="paper-card how-card">
+        <button class="modal-x" id="how-close-x" type="button" aria-label="Close how to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+        <p class="paper-kicker">THE COOP-SIDE GUIDE</p>
+        <h2 class="paper-title" id="how-title">HOW TO FLY THE COOP</h2>
+        <ul class="how-list">
+          <li>
+            <span class="how-badge badge-jump" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.5L12 5l6 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <div><strong>Jump the farm clutter</strong><p><kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> or tap <b>Jump</b> — hop hay bales, cones, and suspiciously familiar crates. Hold a touch longer to jump higher.</p></div>
+          </li>
+          <li>
+            <span class="how-badge badge-slide" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12.5L12 19l6-6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <div><strong>Slide under delivery drones</strong><p><kbd>↓</kbd> <kbd>S</kbd> or hold <b>Slide</b> — those bucket drones are flying low. You can’t jump over them, so get down and scoot.</p></div>
+          </li>
+          <li>
+            <span class="how-badge badge-corn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 3.2c2.6-1.2 5 .4 4.5 3.3-.5 2.9-3.4 8-6.2 11.2C9.6 18.6 6 16.3 5.6 13c-.4-3 3.2-8 9.1-9.8z" fill="currentColor"/></svg></span>
+            <div><strong>Grab golden corn</strong><p>Every cob adds <b>+35</b> to your score. Arc through the kernels above obstacles — or scoop up the low ones under a drone.</p></div>
+          </li>
+          <li>
+            <span class="how-badge badge-heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></svg></span>
+            <div><strong>Mind your feathers</strong><p>You’ve got <b>three hearts</b>. Each hit lets the owner close in. Lose them all and it’s <b>extra crispy</b>.</p></div>
+          </li>
+        </ul>
+        <div class="paper-actions">
+          <button class="btn btn-primary btn-paper" id="how-got-it" type="button">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div class="modal" id="pause-screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="paper-card pause-card">
+        <p class="paper-kicker">HOLD THAT THOUGHT</p>
+        <h2 class="paper-title" id="pause-title">PAUSED</h2>
+        <p class="paper-copy">Catch your breath. Not literally — the owner is right behind you.</p>
+        <div class="paper-actions">
+          <button class="btn btn-primary btn-paper" id="resume-btn" type="button" aria-label="Resume">Resume</button>
+          <button class="btn btn-ghost-paper" id="restart-btn" type="button">Restart</button>
+        </div>
+        <button class="text-link" id="quit-btn" type="button">Quit to menu</button>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div class="modal" id="over-screen" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="paper-card result-card">
+        <span class="result-stamp" aria-hidden="true"><small>TO GO</small><strong>TAKEAWAY</strong></span>
+        <p class="paper-kicker" id="over-kicker">ORDER UP!</p>
+        <h2 class="paper-title result-title" id="over-title">CAUGHT!</h2>
+        <p class="paper-copy" id="over-quip">The KFC owner had you plated in record time.</p>
+
+        <div class="result-stats">
+          <div class="result-stat stat-main">
+            <span>Score</span>
+            <strong id="over-score">000,000</strong>
+          </div>
+          <div class="result-stat">
+            <span>Distance</span>
+            <strong id="over-distance">0 m</strong>
+          </div>
+          <div class="result-stat">
+            <span>Corn</span>
+            <strong id="over-corn">0</strong>
+          </div>
+        </div>
+
+        <div class="result-best" id="result-best">
+          <span class="new-best" id="new-best" hidden>★ NEW BEST</span>
+          <span class="result-best-label">Personal best</span>
+          <strong id="over-best">000,000</strong>
+        </div>
+
+        <div class="paper-actions result-actions">
+          <button class="btn btn-primary btn-paper" id="again-btn" type="button">Run Again</button>
+          <button class="btn btn-ghost-paper" id="home-btn" type="button">Menu</button>
+        </div>
+        <p class="result-hint">Press <kbd>R</kbd> or <kbd>Enter</kbd> to run again</p>
+      </div>
+    </div>
+
+  </div>
+  <script src="game.js" defer></script>
+</body>
+</html>
