@@ -221,7 +221,7 @@ function sanitizeSelection() {
   const player = state.playerFaction
   if (!state.selection) state.selection = { regionId: FACTIONS[player].capital, armyId: null }
   let army = state.selection.armyId ? getArmy(state, state.selection.armyId) : null
-  if (army && (army.faction !== player || !army.units.length)) {
+  if (army && army.faction !== player) {
     state.selection.armyId = null
     army = null
   }
@@ -328,7 +328,7 @@ function regionPanelHtml(regionId) {
   const isCap = !!info.capitalOf && info.capitalOf === owner
   const theme = THEMES[info.biome] || THEMES.forest
   const armiesHere = state.armies
-    .filter(a => a.regionId === regionId && a.units.length > 0)
+    .filter(a => a.regionId === regionId && (a.units.length > 0 || a.faction === player))
     .sort((a, b) => (b.faction === player ? 1 : 0) - (a.faction === player ? 1 : 0))
   const playerArmies = armiesHere.filter(a => a.faction === player)
   const others = armiesHere.filter(a => a.faction !== player)
@@ -442,14 +442,19 @@ function armyRowHtml(army) {
   const own = army.faction === state.playerFaction
   const maxM = maxMovesFor(army.faction)
   const first = army.units[0]
-  const img = rosterEntry(first.type, army.faction, { w: 104, h: 84, size: 'armyrow' })
+  const art = first
+    ? `<img src="${rosterEntry(first.type, army.faction, { w: 104, h: 84, size: 'armyrow' })}" alt="">`
+    : `<span class="ar-empty">${emblem(army.faction)}</span>`
+  const summary = first
+    ? `${esc(f.short)} · ${army.units.length} rgt${army.units.length === 1 ? '' : 's'} · Power ${getArmyPower(army)}`
+    : `${esc(f.short)} · Empty host · Awaiting recruits`
   const tag = own
     ? `<span class="ar-go">${icon('chevronRight')}</span>`
     : `<span class="ar-tag">${army.faction === 'wild' || atWar(state, state.playerFaction, army.faction) ? 'Hostile' : 'Foreign'}</span>`
-  const inner = `<span class="ar-art"><img src="${img}" alt=""></span>
+  const inner = `<span class="ar-art">${art}</span>
     <span class="ar-info">
       <b>${esc(army.name)}</b>
-      <span>${esc(f.short)} · ${army.units.length} rgt${army.units.length === 1 ? '' : 's'} · Power ${getArmyPower(army)}</span>
+      <span>${summary}</span>
       ${own ? `<span class="ar-meta">${movePipsHtml(army, maxM)}<em>${army.moves}/${maxM} movement</em></span>` : ''}
     </span>${tag}`
   if (own) {
@@ -483,7 +488,7 @@ function targetRowHtml(army, targetId, canMove) {
   const tf = factionOf(owner)
   const gTypes = getGarrisonTypes(state, targetId)
   const gPower = getGarrisonPower(state, targetId)
-  const field = getArmiesAt(state, targetId, owner)
+  const field = getArmiesAt(state, targetId, owner).filter(a => a.units.length > 0)
   const fieldPower = field.reduce((s, a) => s + getArmyPower(a), 0)
   const defPct = Math.round(regionDefenseBonus(state, targetId) * 100)
   let cls, sub, btnLabel, btnCls, enabled = canMove, extra = ''
@@ -511,12 +516,14 @@ function targetRowHtml(army, targetId, canMove) {
     enabled = false
     extra = `<button class="btn btn-xs btn-danger-ghost" type="button" data-action="declare-war" data-faction="${owner}" ${aiBusy ? 'disabled' : ''}>Declare War</button>`
   }
+  const emptyHost = !army.units.length
+  const disabledReason = emptyHost ? 'Recruit a regiment before marching' : own ? 'No movement left this turn' : btnLabel
   return `<div class="target-row ${cls}" style="--tc:${tf.bright || tf.color || '#d8c697'}">
     <span class="target-dot" aria-hidden="true"></span>
     <div class="target-info"><b>${esc(info.name)}</b><span>${esc(sub)}</span></div>
     <div class="target-actions">
       ${extra}
-      <button class="btn btn-xs ${btnCls}" type="button" data-action="march" data-army="${army.id}" data-region="${targetId}" ${enabled && !aiBusy ? '' : 'disabled'} title="${enabled ? (own ? 'March into this province' : 'Attack this province') : own ? 'No movement left this turn' : btnLabel}">${btnLabel}</button>
+      <button class="btn btn-xs ${btnCls}" type="button" data-action="march" data-army="${army.id}" data-region="${targetId}" ${enabled && !aiBusy ? '' : 'disabled'} title="${enabled ? (own ? 'March into this province' : 'Attack this province') : disabledReason}">${btnLabel}</button>
     </div>
   </div>`
 }
@@ -528,7 +535,8 @@ function armyPanelHtml(army) {
   const locOwner = state.regions[army.regionId]?.owner
   const friendly = locOwner === player
   const maxM = maxMovesFor(player)
-  const canMove = army.moves > 0 && !aiBusy
+  const hasTroops = army.units.length > 0
+  const canMove = army.moves > 0 && !aiBusy && hasTroops
   const neighbors = (REGION_NEIGHBORS[army.regionId] || []).filter(id => id !== army.regionId)
   const roster = f.roster || []
   const full = army.units.length >= MAX_ARMY_UNITS
@@ -548,11 +556,13 @@ function armyPanelHtml(army) {
         <span class="mm-label">Movement</span>
         ${movePipsHtml(army, maxM)}
         <b>${army.moves}/${maxM}</b>
-        <em>${army.moves > 0 ? 'Order a march or attack below or on the map.' : 'This host has no movement left this turn.'}</em>
+        <em>${!hasTroops ? 'Recruit a regiment below before this host can march.' : army.moves > 0 ? 'Order a march or attack below or on the map.' : 'This host has no movement left this turn.'}</em>
       </div>
     </div>`
 
-  if (state.regions[army.regionId]?.owner !== player) {
+  if (!hasTroops) {
+    html += `<div class="notice ${friendly ? 'construction' : 'war'}">${icon('plus')}<span>${friendly ? 'This host is empty. Recruit its first regiment below before marching.' : 'This host is empty and outside your provinces. Recruitment requires friendly ground.'}</span></div>`
+  } else if (state.regions[army.regionId]?.owner !== player) {
     html += `<div class="notice war">${icon('warning')}<span>This host stands outside your provinces. Recruitment requires friendly ground.</span></div>`
   }
 
@@ -704,6 +714,9 @@ function orderMarch(armyId, regionId) {
   if (!army || army.faction !== state.playerFaction) return
   const player = state.playerFaction
   if (!REGION_MAP[regionId]) return
+  if (!army.units.length) {
+    sfx('warning'); toast('Recruit at least one regiment before marching this host.', 'warning'); return
+  }
   if (army.moves <= 0) {
     sfx('warning'); toast('This host has no movement left this turn.', 'warning'); return
   }
@@ -772,9 +785,12 @@ function doRecruit(armyId, type) {
 function askDisband(armyId) {
   const army = getArmy(state, armyId)
   if (!army || aiBusy) return
+  const body = army.units.length
+    ? `The <b>${esc(army.name)}</b> and its ${army.units.length} regiment${army.units.length === 1 ? '' : 's'} will be disbanded permanently.`
+    : `The empty <b>${esc(army.name)}</b> will be disbanded. Its ${MUSTER_COST} amber muster cost is not refunded.`
   openConfirm({
     title: 'Disband this host?',
-    body: `The <b>${esc(army.name)}</b> and its ${army.units.length} regiment${army.units.length === 1 ? '' : 's'} will be disbanded permanently.`,
+    body,
     confirmLabel: 'Disband Host',
     danger: true,
     onConfirm: () => {
