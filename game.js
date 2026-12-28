@@ -162,6 +162,7 @@
   const canvas = $('#game');
   const ctx = canvas.getContext('2d');
   const els = {
+    app: $('#app'),
     score: $('#score'), best: $('#best'), corn: $('#corn'), hearts: $('#hearts'),
     hud: $('#hud'), chaseFill: $('#chase-fill'), hitVignette: $('#hit-vignette'),
     startScreen: $('#start-screen'), startBest: $('#start-best'),
@@ -194,6 +195,7 @@
     let musicTimer = null;
     let nextNoteTime = 0;
     let stepIndex = 0;
+    let tempoMult = 1;
 
     function ensure() {
       if (actx) return true;
@@ -284,10 +286,11 @@
       if (!actx) return;
       while (nextNoteTime < actx.currentTime + 0.28) {
         scheduleStep(stepIndex, nextNoteTime);
-        nextNoteTime += STEP_DUR;
+        nextNoteTime += STEP_DUR / tempoMult;
         stepIndex = (stepIndex + 1) % 32;
       }
     }
+    function setTempo(v) { tempoMult = clamp(v, 0.75, 1.5); }
     function startMusic() {
       if (!ensure()) return;
       stopMusic();
@@ -308,10 +311,19 @@
       hit() { noise(0.24, 0.12, 0, 380, 0.6); tone(175, 0.28, { type: 'sawtooth', vol: 0.06, slideTo: 52 }); tone(720, 0.17, { type: 'triangle', vol: 0.06, slideTo: 250, delay: 0.04 }); },
       caught() { [660, 565, 470, 380, 300].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.06, delay: 0.05 + i * 0.12, slideTo: f * 0.82 })); noise(0.42, 0.09, 0.12, 300, 0.5); },
       phase() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.04, delay: i * 0.085 })); },
-      heal() { tone(660, 0.12, { type: 'sine', vol: 0.05 }); tone(990, 0.2, { type: 'sine', vol: 0.045, delay: 0.08 }); }
+      heal() { tone(660, 0.12, { type: 'sine', vol: 0.05 }); tone(990, 0.2, { type: 'sine', vol: 0.045, delay: 0.08 }); },
+      rush() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.11, { type: 'triangle', vol: 0.05, delay: i * 0.045 }));
+        tone(392, 0.34, { type: 'sawtooth', vol: 0.022, slideTo: 1046.5 });
+        noise(0.38, 0.04, 0, 2300, 0.7);
+      },
+      slowDown() {
+        [783.99, 659.25, 523.25, 440].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.045, delay: i * 0.075 }));
+        tone(392, 0.45, { type: 'sine', vol: 0.05, slideTo: 246.9, delay: 0.08 });
+      }
     };
 
-    return { unlock, setMuted, isMuted: () => muted, startMusic, stopMusic, sfx, tone };
+    return { unlock, setMuted, isMuted: () => muted, startMusic, stopMusic, setTempo, sfx, tone };
   })();
 
   // ---------- Game state ----------
@@ -320,7 +332,9 @@
     time: 0, worldTravel: 6200, lastTime: 0,
     runTime: 0, distance: 0, score: 0, corn: 0, cornBonus: 0, hearts: 3,
     best: loadBest(), startingBest: 0,
-    speed: 350, elapsed: 0,
+    speed: 350, baseSpeed: 350, elapsed: 0,
+    speedMode: 'cruise', speedModeTimer: 4, speedFactor: 1, speedTarget: 1,
+    lastRush: null, lastSlow: null,
     obstacles: [], corns: [], particles: [], floats: [],
     player: {
       y: 0, vy: 0, onGround: true, sliding: false, slideTimer: 0,
@@ -1710,6 +1724,26 @@
     }
   }
 
+  function drawSpeedLines() {
+    if (game.state !== 'playing') return;
+    const f = clamp((game.speedFactor - 1) / 0.42, 0, 1);
+    if (f <= 0.02) return;
+    const span = W + 560;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const l of SPEED_LINES) {
+      const x = W + 300 - ((game.time * l.speed + l.offset) % span);
+      const len = l.len * (0.65 + 0.55 * f);
+      ctx.strokeStyle = `rgba(255,248,228,${(f * l.alpha * 0.5).toFixed(3)})`;
+      ctx.lineWidth = l.thick;
+      ctx.beginPath();
+      ctx.moveTo(x, l.y);
+      ctx.lineTo(x + len, l.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawFrontParticles() {
     for (const q of game.particles) {
       if (q.type === 'dust') continue;
@@ -1833,6 +1867,7 @@
     drawRoad(p);
     drawRoadMarks(p);
     drawDustLayer();
+    drawSpeedLines();
 
     // grounding shadows beneath the two runners
     const pState = game.player;
@@ -1905,6 +1940,20 @@
   const SLIDE_MIN_TIME = 0.42;
   const SLIDE_MAX_TIME = 1.55;
   const scrollFactor = () => clamp(W / 1050, 0.62, 1);
+  // Random speed surges: cruise → rush (faster) → slow (brief dip) → cruise.
+  const SPEED_EVENT = {
+    firstMin: 3.0, firstMax: 5.2,
+    cruiseMin: 4.2, cruiseMax: 8.0,
+    rushFactorMin: 1.32, rushFactorMax: 1.5,
+    rushMin: 2.4, rushMax: 4.2,
+    slowFactorMin: 0.8, slowFactorMax: 0.9,
+    slowMin: 1.2, slowMax: 2.2,
+    riseRate: 0.8, fallRate: 0.7
+  };
+  const SPEED_LINES = Array.from({ length: 24 }, () => ({
+    y: 26 + rng() * 522, len: 70 + rng() * 130, speed: 1150 + rng() * 950,
+    thick: 1.4 + rng() * 2.2, alpha: 0.35 + rng() * 0.65, offset: rng() * 2200
+  }));
 
   // ========================================================================
   // UI helpers
@@ -1920,7 +1969,7 @@
   function setText(el, text) {
     if (el && el.textContent !== text) el.textContent = text;
   }
-  function showToast(title, sub, tone) {
+  function showToast(title, sub, tone, holdMs) {
     els.toast.textContent = '';
     const strong = document.createElement('strong');
     strong.textContent = title;
@@ -1933,7 +1982,7 @@
     if (tone) els.toast.dataset.tone = tone; else delete els.toast.dataset.tone;
     els.toast.classList.add('show');
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => els.toast.classList.remove('show'), 2600);
+    toastTimeout = setTimeout(() => els.toast.classList.remove('show'), holdMs || 2600);
   }
   function hideToast() {
     clearTimeout(toastTimeout);
@@ -2293,6 +2342,15 @@
     game.catchStartGap = baseGap;
     game.ownerGap = baseGap + 36;
     game.lunge = 0;
+    game.speedMode = 'cruise';
+    game.speedModeTimer = rand(SPEED_EVENT.firstMin, SPEED_EVENT.firstMax);
+    game.speedFactor = 1;
+    game.speedTarget = 1;
+    game.lastRush = null;
+    game.lastSlow = null;
+    document.body.dataset.speed = 'cruise';
+    Sound.setTempo(1);
+    game.baseSpeed = BASE_SPEED * scrollFactor();
     game.speed = BASE_SPEED * scrollFactor();
     game.elapsed = 0;
     game.spawnTimer = 0.85;
@@ -2321,13 +2379,68 @@
     game.catchEase = 0;
   }
 
+  // ---------- Random speed surges: cruise → rush → slow → cruise ----------
+  function startSpeedRush(opts) {
+    const o = opts || {};
+    const factor = o.factor != null ? o.factor : rand(SPEED_EVENT.rushFactorMin, SPEED_EVENT.rushFactorMax);
+    const duration = o.duration != null ? o.duration : rand(SPEED_EVENT.rushMin, SPEED_EVENT.rushMax);
+    game.speedMode = 'rush';
+    game.speedModeTimer = duration;
+    game.speedTarget = factor;
+    game.lastRush = { factor, duration };
+    document.body.dataset.speed = 'rush';
+    const p = game.player;
+    showToast('SPEED RUSH!', 'A wild tailwind! Hold on to your feathers.', 'rush', clamp(duration * 1000, 1700, 3200));
+    Sound.sfx.rush();
+    addRing(playerX - 10, GROUND_Y - p.y - 58, '#ffd568');
+    addSparks(playerX - 22, GROUND_Y - p.y - 54, 12, '#ffd568');
+  }
+
+  function startSlowDown(opts) {
+    const o = opts || {};
+    const factor = o.factor != null ? o.factor : rand(SPEED_EVENT.slowFactorMin, SPEED_EVENT.slowFactorMax);
+    const duration = o.duration != null ? o.duration : rand(SPEED_EVENT.slowMin, SPEED_EVENT.slowMax);
+    game.speedMode = 'slow';
+    game.speedModeTimer = duration;
+    game.speedTarget = factor;
+    game.lastSlow = { factor, duration };
+    document.body.dataset.speed = 'slow';
+    showToast('SLOWING DOWN', 'Catch your breath — the road eases off.', 'slow', clamp(duration * 1000, 1500, 2300));
+    Sound.sfx.slowDown();
+  }
+
+  function updateSpeedMode(dt) {
+    game.speedModeTimer -= dt;
+    if (game.speedMode === 'cruise') {
+      if (game.speedModeTimer <= 0) startSpeedRush();
+    } else if (game.speedMode === 'rush') {
+      if (game.speedModeTimer <= 0) startSlowDown();
+    } else if (game.speedMode === 'slow') {
+      if (game.speedModeTimer <= 0) {
+        game.speedMode = 'cruise';
+        game.speedModeTimer = rand(SPEED_EVENT.cruiseMin, SPEED_EVENT.cruiseMax);
+        game.speedTarget = 1;
+        document.body.dataset.speed = 'cruise';
+      }
+    }
+    // Ease the multiplier toward its target: quick burst, gentler release.
+    const rate = game.speedTarget > game.speedFactor ? SPEED_EVENT.riseRate : SPEED_EVENT.fallRate;
+    const step = rate * dt;
+    if (game.speedFactor < game.speedTarget) game.speedFactor = Math.min(game.speedTarget, game.speedFactor + step);
+    else if (game.speedFactor > game.speedTarget) game.speedFactor = Math.max(game.speedTarget, game.speedFactor - step);
+  }
+
   function updatePlaying(dt) {
     const p = game.player;
     game.runTime += dt;
     game.elapsed += dt;
 
+    updateSpeedMode(dt);
     const diff = clamp(game.distance / 1000, 0, 1);
-    game.speed = Math.min(MAX_SPEED, BASE_SPEED + game.distance * 0.34) * scrollFactor();
+    const baseSpeed = Math.min(MAX_SPEED, BASE_SPEED + game.distance * 0.34) * scrollFactor();
+    game.baseSpeed = baseSpeed;
+    game.speed = baseSpeed * game.speedFactor;
+    Sound.setTempo(1 + (game.speedFactor - 1) * 0.72);
     const travel = game.speed * dt;
     moveWorld(travel);
     game.distance += travel / PX_PER_M;
@@ -2630,6 +2743,10 @@
     syncSoundUi();
     resetRun();
     setBodyState('ready');
+    // Older browsers without `overflow: clip` could still programmatically scroll #app.
+    els.app.addEventListener('scroll', () => {
+      if (els.app.scrollLeft || els.app.scrollTop) { els.app.scrollLeft = 0; els.app.scrollTop = 0; }
+    }, { passive: true });
     els.startScreen.hidden = false;
     els.pauseScreen.hidden = true;
     els.overScreen.hidden = true;
@@ -2751,12 +2868,18 @@
       window.__cluckDash = {
         snapshot: () => ({
           state: game.state, distance: game.distance, score: game.score, corn: game.corn,
-          hearts: game.hearts, speed: game.speed, W, S, playerX, baseGap, ownerGap: game.ownerGap,
+          hearts: game.hearts, speed: game.speed, baseSpeed: game.baseSpeed,
+          speedMode: game.speedMode, speedFactor: game.speedFactor, speedTarget: game.speedTarget,
+          speedModeTimer: game.speedModeTimer, lastRush: game.lastRush, lastSlow: game.lastSlow,
+          W, S, playerX, baseGap, ownerGap: game.ownerGap,
           playerY: game.player.y, sliding: game.player.sliding, onGround: game.player.onGround,
           obstacles: game.obstacles.map((o) => ({ type: o.type, x: o.x, dead: o.dead })),
           corns: game.corns.map((c) => ({ x: c.x, y: c.y, taken: c.taken }))
         }),
         spawn: (type, x) => addObstacle(type, x),
+        rush: (opts) => startSpeedRush(opts),
+        slowDown: (opts) => startSlowDown(opts),
+        setSpeedTimer: (t) => { game.speedModeTimer = t; },
         addCorn: (x, y) => addCorn(x, y, 1),
         setHearts: (n) => { game.hearts = Math.max(0, Math.min(3, n)); updateHearts(null); updateHud(); },
         setDistance: (d) => { game.distance = Math.max(0, d); },
