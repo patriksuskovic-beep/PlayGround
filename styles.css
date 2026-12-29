@@ -191,6 +191,8 @@ body[data-state="playing"][data-speed="slow"] .speed-fx {
   top: calc(16px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -367,6 +369,7 @@ body[data-muted="true"] .icon-btn .icon-sound-off { display: block; }
 .overlay-start:not([hidden]) .start-hero > :nth-child(6) { animation-delay: .2s; }
 .overlay-start:not([hidden]) .start-hero > :nth-child(7) { animation-delay: .25s; }
 .overlay-start:not([hidden]) .start-hero > :nth-child(8) { animation-delay: .3s; }
+.overlay-start:not([hidden]) .start-hero > :nth-child(9) { animation-delay: .34s; }
 @keyframes riseIn {
   from { opacity: 0; transform: translateY(16px) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -618,6 +621,35 @@ kbd {
   color: #ffe08a;
   margin-left: 2px;
 }
+.start-dino {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px 6px 9px;
+  border-radius: 999px;
+  border: 1px dashed rgba(155, 232, 138, .42);
+  background: rgba(24, 34, 28, .46);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: rgba(221, 248, 208, .82);
+  line-height: 1;
+  white-space: nowrap;
+  transition: background .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.start-dino svg { width: 16px; height: 16px; flex: 0 0 auto; color: #9be88a; }
+.start-dino.is-unlocked {
+  border-style: solid;
+  border-color: rgba(155, 232, 138, .78);
+  background: rgba(36, 78, 48, .68);
+  color: #e2ffd6;
+  box-shadow: 0 0 18px rgba(120, 220, 120, .28);
+}
+.start-dino.is-unlocked svg { color: #ffd568; }
 
 /* ---------- Toast ---------- */
 .toast {
@@ -667,6 +699,8 @@ kbd {
 .toast[data-tone="rush"] strong { color: #ffd568; }
 .toast[data-tone="slow"] { border-color: rgba(105, 213, 195, .75); }
 .toast[data-tone="slow"] strong { color: #8ce6d6; }
+.toast[data-tone="dino"] { border-color: rgba(155, 232, 138, .85); box-shadow: 0 12px 30px rgba(12, 6, 22, .4), 0 0 28px rgba(120, 220, 120, .3); }
+.toast[data-tone="dino"] strong { color: #b6f5a2; }
 
 /* ---------- Paper modals ---------- */
 .modal {
@@ -960,6 +994,10 @@ kbd {
 }
 .result-stat.stat-main span { color: rgba(255, 242, 217, .64); }
 .result-stat.stat-main strong { color: #ffd568; font-size: 26px; }
+/* Multi-million scores and long 6-digit distances need a little more room. */
+.big-scores .result-stats { grid-template-columns: 1.5fr 1.25fr .7fr; }
+.big-scores .result-stat strong { font-size: 21px; letter-spacing: .015em; }
+.big-scores .result-stat.stat-main strong { font-size: 22px; letter-spacing: .015em; }
 .result-best {
   display: flex;
   align-items: center;
@@ -1139,6 +1177,8 @@ kbd {
   .start-best { margin-top: 14px; padding: 6px 12px 6px 8px; font-size: 9.5px; letter-spacing: .13em; }
   .start-best strong { font-size: 15.5px; }
   .start-best svg { width: 16px; height: 16px; }
+  .start-dino { margin-top: 8px; padding: 5px 11px 5px 8px; font-size: 9px; letter-spacing: .11em; }
+  .start-dino svg { width: 14px; height: 14px; }
 
   .paper-card { padding: 22px 18px 20px; border-radius: 22px; box-shadow: 0 7px 0 var(--ink), 0 24px 50px rgba(8, 4, 16, .5); }
   .how-list { gap: 13px; margin-top: 16px; }
@@ -1160,6 +1200,10 @@ kbd {
   .result-stat strong { font-size: 20px; }
   .result-stat.stat-main strong { font-size: 21px; }
   .result-stat span { font-size: 8.5px; letter-spacing: .12em; }
+  .big-scores .result-stats { grid-template-columns: 1.55fr 1.3fr .55fr; }
+  .big-scores .result-stat { padding: 9px 7px 8px; }
+  .big-scores .result-stat strong { font-size: 15px; letter-spacing: 0; }
+  .big-scores .result-stat.stat-main strong { font-size: 16px; letter-spacing: 0; }
   .result-actions { gap: 10px; margin-top: 15px; }
   .result-actions .btn-paper { flex: 1 1 140px; }
   .result-hint { display: none; }
@@ -1178,6 +1222,11 @@ kbd {
   .result-stamp { width: 72px; height: 72px; top: -14px; right: -2px; }
   .result-stamp strong { font-size: 12.5px; }
   .result-stamp small { font-size: 7px; }
+  /* 7-digit scores and 6-digit distances need every spare pixel here. */
+  .big-scores .result-stats { grid-template-columns: 1.42fr 1.4fr .48fr; }
+  .big-scores .result-stat { padding-left: 5px; padding-right: 5px; }
+  .big-scores .result-stat strong { font-size: 14px; }
+  .big-scores .result-stat.stat-main strong { font-size: 15px; }
 }
 
 /* Short portrait screens (small phones) */
@@ -1193,6 +1242,7 @@ kbd {
   .how-mark { width: 18px; height: 18px; font-size: 13px; }
   .start-best { margin-top: 10px; padding: 5px 10px 5px 7px; }
   .start-best-label { display: none; }
+  .start-dino { margin-top: 6px; padding: 4px 10px 4px 7px; }
 }
 @media (max-height: 600px) and (max-width: 640px) {
   .overlay-start { padding-top: calc(56px + env(safe-area-inset-top)); }
@@ -1200,6 +1250,7 @@ kbd {
   .hero-title { margin-top: 0; }
   .start-actions { max-width: 250px; }
   .start-best { margin-top: 8px; }
+  .start-dino { margin-top: 5px; }
 }
 
 /* Landscape phones and very short windows */
@@ -1231,7 +1282,7 @@ kbd {
   .btn-arrow { display: none; }
   .btn-ghost { min-height: 42px; padding: 0 13px; font-size: 13px; border-radius: 13px; }
   .how-mark { width: 18px; height: 18px; font-size: 13px; }
-  .start-meta, .start-best, .hero-spark { display: none; }
+  .start-meta, .start-best, .start-dino, .hero-spark { display: none; }
 
   .mobile-controls { gap: 8px; padding: 0 10px calc(8px + env(safe-area-inset-bottom)); }
   .touch-btn { height: 48px; border-radius: 15px; padding: 0 10px; gap: 8px; }
@@ -1271,6 +1322,9 @@ kbd {
   .result-stat { padding: 6px 10px 6px; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; }
   .result-stat span { font-size: 8px; }
   .result-stat strong, .result-stat.stat-main strong { font-size: 18px; }
+  .big-scores .result-stats { grid-template-columns: 1.45fr 1.3fr .55fr; }
+  .big-scores .result-stat strong { font-size: 16px; }
+  .big-scores .result-stat.stat-main strong { font-size: 17px; }
   .result-best { margin-top: 7px; }
   .result-best strong { font-size: 16px; }
   .result-actions { margin-top: 10px; }
