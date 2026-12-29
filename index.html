@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f2e7">
+  <title>Dino Crew — Canopy Camp</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='56'%3E🌿%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Dino Crew home">
+        <span class="brand-mark" aria-hidden="true">🌿</span>
+        <span><strong>DINO CREW</strong><small>FIELD BUILDERS CLUB</small></span>
+      </a>
+      <div class="top-note"><span class="sun-dot"></span> SUNNY BUILDING DAY <span class="note-divider">·</span> FERN VALLEY</div>
+      <div class="crew-badge"><span class="crew-faces">🦕🦖</span><span><b>3</b> builders</span></div>
+    </header>
+
+    <section class="intro-row" aria-label="Game introduction">
+      <div>
+        <div class="eyebrow"><span></span> A LITTLE CAMP, A BIG IDEA</div>
+        <h1>Canopy <em>Camp</em></h1>
+        <p>Make a cozy treetop hideaway with your dino crew.</p>
+      </div>
+      <div class="wood-counter" aria-live="polite">
+        <span class="wood-icon">🪵</span>
+        <span class="wood-label">WOOD PILE</span>
+        <strong id="wood-count">8</strong><small>logs</small>
+      </div>
+    </section>
+
+    <section class="mission-card" aria-label="Build goals">
+      <div class="mission-title"><span class="flag-icon">✦</span><div><strong id="mission-name">Raise the treehouse</strong><small id="mission-hint">A sturdy perch for the whole crew.</small></div></div>
+      <div class="goal-list" id="goal-list">
+        <div class="goal" data-goal="foundation"><span class="goal-check">1</span><span><b>Foundation</b><small>2 supports + a platform</small></span></div>
+        <div class="goal" data-goal="cozy"><span class="goal-check">2</span><span><b>Make it cozy</b><small>Leaf roof + a nest</small></span></div>
+        <div class="goal" data-goal="glow"><span class="goal-check">3</span><span><b>Light the way</b><small>Hang 2 glowbug jars</small></span></div>
+      </div>
+      <div class="mission-progress"><div class="progress-track"><span id="progress-fill"></span></div><span id="progress-label">0 / 3</span></div>
+    </section>
+
+    <section class="play-card" aria-label="Dino construction site">
+      <div class="scene-wrap">
+        <canvas id="game" width="1280" height="620" aria-label="Cartoon forest construction site. Drag selected building pieces to build a treehouse."></canvas>
+        <div class="scene-tag"><span class="live-dot"></span> BUILD SITE <span>01</span></div>
+        <div class="crew-speech" id="crew-speech"><span class="speech-avatar">🦕</span><span id="speech-text">Let’s build something leafy!</span></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="celebration" id="celebration" aria-live="polite">
+          <span class="celebration-spark">✦</span><strong>TREEHOUSE COMPLETE!</strong><small>Your crew made the coziest spot in Fern Valley.</small>
+          <button id="celebrate-button">Keep decorating <span>→</span></button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="tool-heading"><span>YOUR TOOLBELT</span><small>Choose a piece, then build</small></div>
+        <div class="tool-list" role="toolbar" aria-label="Building tools">
+          <button class="tool active" data-tool="timber" aria-pressed="true" title="Drag to draw a timber beam">
+            <span class="tool-art timber-art"><i></i></span><span class="tool-name">Timber</span><span class="tool-cost">1 wood</span><span class="tool-key">DRAG</span>
+          </button>
+          <button class="tool" data-tool="vine" aria-pressed="false" title="Drag to hang a bendy vine rope">
+            <span class="tool-art vine-art"><i></i></span><span class="tool-name">Vine rope</span><span class="tool-cost">free</span><span class="tool-key">DRAG</span>
+          </button>
+          <button class="tool" data-tool="roof" aria-pressed="false" title="Tap to add a leafy canopy">
+            <span class="tool-art roof-art">🍃</span><span class="tool-name">Leaf canopy</span><span class="tool-cost">2 wood</span><span class="tool-key">TAP</span>
+          </button>
+          <button class="tool" data-tool="nest" aria-pressed="false" title="Tap to place a dino nest">
+            <span class="tool-art nest-art">🪺</span><span class="tool-name">Nest</span><span class="tool-cost">1 wood</span><span class="tool-key">TAP</span>
+          </button>
+          <button class="tool" data-tool="light" aria-pressed="false" title="Tap to hang a glowbug jar">
+            <span class="tool-art light-art">✺</span><span class="tool-name">Glowbug jar</span><span class="tool-cost">free</span><span class="tool-key">TAP</span>
+          </button>
+        </div>
+        <div class="tool-actions">
+          <button class="undo-button" id="undo-button" disabled><span>↶</span> Undo</button>
+          <button class="finish-button" id="finish-button" disabled>Finish the build <span>→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer"><span>✿</span> BUILT WITH BIG IDEAS & TINY ARMS <span>✿</span><button id="help-button" aria-label="Show building tips">HOW TO BUILD <b>?</b></button></footer>
+  </main>
+  <div class="modal-backdrop" id="help-modal" hidden>
+    <section class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <button class="close-help" id="close-help" aria-label="Close">×</button>
+      <span class="help-leaf">🌿</span><div class="eyebrow">DINO CREW FIELD GUIDE</div><h2 id="help-title">Build it your way!</h2>
+      <p>Pick a tool, then work in the clearing on the right. Drag timber and vines to sketch your own shapes. Tap to place leafy pieces. Nothing is blocky here—let your imagination go wild!</p>
+      <ul><li><span>01</span> Make two upright supports and a long platform.</li><li><span>02</span> Add a leaf canopy and a cozy nest.</li><li><span>03</span> Hang two glowbug jars, then finish the build.</li></ul>
+      <button class="got-it" id="got-it">Got it, let’s build <span>→</span></button>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
