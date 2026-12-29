@@ -166,6 +166,7 @@
     score: $('#score'), best: $('#best'), corn: $('#corn'), hearts: $('#hearts'),
     hud: $('#hud'), chaseFill: $('#chase-fill'), hitVignette: $('#hit-vignette'),
     startScreen: $('#start-screen'), startBest: $('#start-best'),
+    startDino: $('#start-dino'), startDinoLabel: $('#start-dino-label'),
     soundBtn: $('#sound-btn'), pauseBtn: $('#pause-btn'), toast: $('#toast'),
     howModal: $('#how-modal'), pauseScreen: $('#pause-screen'), overScreen: $('#over-screen'),
     overKicker: $('#over-kicker'), overTitle: $('#over-title'), overQuip: $('#over-quip'), overScore: $('#over-score'),
@@ -184,6 +185,14 @@
   function saveBest(v) {
     try { localStorage.setItem('cluckDashBest', String(Math.floor(v))); } catch (e) { /* ignore */ }
   }
+  const DINO_KEY = 'cluckDashDino';
+  function loadDinoSkin() {
+    try { return localStorage.getItem(DINO_KEY) === '1'; } catch (e) { return false; }
+  }
+  function saveDinoSkin() {
+    try { localStorage.setItem(DINO_KEY, '1'); } catch (e) { /* ignore */ }
+  }
+  let dinoUnlocked = loadDinoSkin();
   let savedMuted = false;
   try { savedMuted = localStorage.getItem('cluckDashMuted') === '1'; } catch (e) { /* ignore */ }
 
@@ -320,6 +329,16 @@
       slowDown() {
         [783.99, 659.25, 523.25, 440].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.045, delay: i * 0.075 }));
         tone(392, 0.45, { type: 'sine', vol: 0.05, slideTo: 246.9, delay: 0.08 });
+      },
+      dino() {
+        // a tiny celebratory roar + sparkle fanfare
+        tone(110, 0.5, { type: 'sawtooth', vol: 0.05 });
+        tone(146.8, 0.55, { type: 'sawtooth', vol: 0.035, slideTo: 92 });
+        noise(0.55, 0.045, 0.02, 520, 0.7);
+        tone(523.25, 0.16, { type: 'triangle', vol: 0.05, delay: 0.18 });
+        tone(659.25, 0.16, { type: 'triangle', vol: 0.05, delay: 0.26 });
+        tone(783.99, 0.18, { type: 'triangle', vol: 0.055, delay: 0.34 });
+        tone(1046.5, 0.34, { type: 'triangle', vol: 0.055, delay: 0.42 });
       }
     };
 
@@ -1164,6 +1183,267 @@
     ctx.restore();
   }
 
+  // ---------- The dino skin (unlocked at 1,000,000 m) ----------
+  function drawDinoLeg(phase, far, air, sliding, bobY, vy) {
+    const p = phase + (far ? Math.PI : 0);
+    let stride, lift, bend;
+    if (sliding) {
+      stride = 16 + Math.sin(phase * 2 + (far ? 0.9 : 0)) * 2.4 + (far ? -3 : 0);
+      lift = 0.5;
+      bend = 2;
+    } else if (air) {
+      const fall = clamp(-(vy || 0) / 900, 0, 1);
+      stride = far ? lerp(-15, -8, fall) : lerp(10, 17, fall);
+      lift = far ? lerp(11, 7, fall) : lerp(20, 10, fall);
+      bend = far ? 8 : 7;
+    } else {
+      const c = Math.cos(p), s = Math.sin(p);
+      stride = c * 20;
+      lift = Math.max(0, s) * 16;
+      bend = 3 + Math.max(0, s) * 6;
+    }
+    const hx = far ? -8 : 5;
+    const hy = bobY - 38;
+    const fx = hx + stride;
+    const fy = -lift;
+    const kx = hx + (fx - hx) * 0.42 - bend;
+    const ky = hy + (fy - hy) * 0.5 + (air || sliding ? 0 : 1.5);
+    const inner = far ? '#3e9354' : '#5bba67';
+    const outline = far ? '#221630' : INK;
+
+    // chunky thigh
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(hx + 1, hy + 6, 11.5, 13.5, -0.2, 0, TAU);
+    paint(ctx, inner, outline, far ? 3.8 : 4.3);
+    ctx.restore();
+    // shin + hock (bird-style backwards bend)
+    strokeLimbs([[hx, hy + 3], [kx, ky], [fx, fy]], outline, far ? 10.4 : 11.2, inner, far ? 5 : 5.8);
+
+    // three-toed clawed foot
+    const tilt = sliding ? -0.05 : clamp(lift * 0.03, 0, 0.52) + (air ? 0.09 : 0);
+    const toes = [[15.5, 0.6, 5.4], [11.5, 6, 4.8], [-8, 2.8, 4.2]];
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(tilt);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = outline;
+    for (const [dx, dy, w] of toes) {
+      ctx.lineWidth = w + 3.6;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, dy); ctx.stroke();
+    }
+    ctx.strokeStyle = inner;
+    for (const [dx, dy, w] of toes) {
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, dy); ctx.stroke();
+    }
+    // ivory claw tips
+    for (const [dx, dy] of toes) {
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const nx = -uy, ny = ux;
+      ctx.beginPath();
+      ctx.moveTo(dx - nx * 2.5, dy - ny * 2.5);
+      ctx.lineTo(dx + ux * 6.4 + nx * 0.4, dy + uy * 6.4 + ny * 0.4);
+      ctx.lineTo(dx + nx * 2.5, dy + ny * 2.5);
+      ctx.closePath();
+      paint(ctx, '#fff1cf', outline, 2.4);
+    }
+    ctx.restore();
+  }
+
+  function drawDinoPlate(x, y, ang, w, h) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, 5);
+    ctx.quadraticCurveTo(-w * 0.34, -h * 0.42, 0, -h);
+    ctx.quadraticCurveTo(w * 0.36, -h * 0.48, w / 2, 5);
+    ctx.closePath();
+    paint(ctx, '#ffc247', INK, 3.8);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.14, -h * 0.32);
+    ctx.quadraticCurveTo(0, -h * 0.68, w * 0.14, -h * 0.36);
+    ctx.strokeStyle = 'rgba(255, 243, 196, .75)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDinoLocal(o) {
+    const ph = o.phase;
+    const air = o.air && !o.sliding;
+    const sliding = !!o.sliding;
+    const bobY = (air || sliding) ? 0 : -Math.abs(Math.sin(ph)) * 3.6;
+    const startled = !!o.startled;
+    const baseY = bobY - 58;
+    const sway = Math.sin(ph * 1.05 + (o.t || 0) * 2.1) * 5.5;
+
+    // tail plates (bases get hidden under the tail)
+    drawDinoPlate(-43, baseY - 19 + sway * 0.25, -0.86, 13, 12);
+    drawDinoPlate(-59, baseY - 11 + sway * 0.6, -0.98, 11, 10);
+
+    // tail
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-18, baseY - 22);
+    ctx.quadraticCurveTo(-46, baseY - 27 + sway * 0.35, -80, baseY - 3 + sway);
+    ctx.quadraticCurveTo(-52, baseY + 11 + sway * 0.4, -22, baseY + 20);
+    ctx.closePath();
+    const tg = ctx.createLinearGradient(0, baseY - 28, 0, baseY + 22);
+    tg.addColorStop(0, '#83d97a'); tg.addColorStop(1, '#479f5a');
+    paint(ctx, tg, INK, 4.4);
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(248, 231, 182, .85)';
+    ctx.beginPath(); ctx.ellipse(-42, baseY + 17 + sway * 0.3, 35, 11, -0.17, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+
+    // back plates (bases hidden under the body)
+    drawDinoPlate(-24, baseY - 20, -0.74, 15, 14);
+    drawDinoPlate(-9, baseY - 30, -0.32, 17, 16);
+    drawDinoPlate(7, baseY - 32, 0.02, 17, 16);
+    drawDinoPlate(22, baseY - 26, 0.42, 14, 12);
+
+    // legs
+    drawDinoLeg(ph, true, air, sliding, bobY, o.vy || 0);
+    drawDinoLeg(ph, false, air, sliding, bobY, o.vy || 0);
+
+    // body
+    ctx.save();
+    ctx.translate(0, baseY);
+    const tilt = air ? clamp((o.vy || 0) / 1600, -0.16, 0.18) + 0.02 : 0.05 * Math.sin(ph);
+    ctx.rotate(sliding ? 0 : tilt);
+    ctx.beginPath(); ctx.ellipse(0, 0, 37, 31, 0, 0, TAU);
+    const bg = ctx.createLinearGradient(0, -33, 0, 33);
+    bg.addColorStop(0, '#8ade7e'); bg.addColorStop(0.55, '#5fbd69'); bg.addColorStop(1, '#429d59');
+    paint(ctx, bg, INK, 4.6);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, 37, 31, 0, 0, TAU); ctx.clip();
+    // cream belly
+    ctx.fillStyle = '#f8e7b6';
+    ctx.beginPath(); ctx.ellipse(11, 23, 24, 19, -0.12, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(212, 176, 106, .55)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-3, 14); ctx.quadraticCurveTo(8, 21, 24, 17); ctx.stroke();
+    // darker back bands
+    ctx.strokeStyle = 'rgba(47, 122, 70, .38)'; ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.moveTo(-21, -17); ctx.quadraticCurveTo(-13, -9, -10, 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5, -22); ctx.quadraticCurveTo(2, -13, 4, -3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11, -21); ctx.quadraticCurveTo(17, -14, 19, -6); ctx.stroke();
+    // soft highlight
+    ctx.fillStyle = 'rgba(255,255,255,.26)';
+    ctx.beginPath(); ctx.ellipse(-11, -16, 15, 7, -0.25, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+
+    // neck
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(22, bobY - 84, 16, 17, -0.25, 0, TAU);
+    const ng = ctx.createLinearGradient(0, bobY - 102, 0, bobY - 68);
+    ng.addColorStop(0, '#7fd676'); ng.addColorStop(1, '#4aa85c');
+    paint(ctx, ng, INK, 4.5);
+    ctx.restore();
+
+    // teal bandana tails streaming behind
+    ctx.save();
+    ctx.translate(8, bobY - 84);
+    for (let k = 0; k < 2; k++) {
+      const len = k === 0 ? 34 : 28;
+      const offY = k === 0 ? -2 : 5;
+      const wy = Math.sin(ph * 1.15 + k * 0.9 + (o.t || 0) * 2.5) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-len * 0.45, -9 + offY + wy, -len, -4 + offY + wy * 1.5);
+      ctx.quadraticCurveTo(-len * 0.55, 7 + offY + wy * 0.7, 0, 8);
+      ctx.closePath();
+      paint(ctx, k === 0 ? '#2fa194' : '#23877d', INK, 3.6);
+    }
+    ctx.restore();
+
+    // bandana band + knot
+    ctx.save();
+    ctx.translate(19, bobY - 85);
+    ctx.rotate(-0.5);
+    rrect(ctx, -20, -6.5, 40, 13, 6.5); paint(ctx, '#2fa194', INK, 3.6);
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-12, -2.5); ctx.lineTo(8, -2.5); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(5, bobY - 85, 5.8, 0, TAU); paint(ctx, '#2fa194', INK, 3.4);
+
+    // tiny arms
+    ctx.save();
+    ctx.translate(22, baseY - 4);
+    let armAng;
+    if (sliding) armAng = 0.55;
+    else if (startled) armAng = -1.0 + Math.sin((o.t || 0) * 26) * 0.28;
+    else if (air) armAng = -0.85 + Math.sin((o.t || 0) * 24) * 0.2;
+    else armAng = 0.12 + Math.sin(ph * 2) * 0.22;
+    ctx.rotate(armAng);
+    strokeLimbs([[0, 0], [9, 6], [17, 3]], INK, 9.2, '#5fbd69', 4.2);
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(16, 2); ctx.lineTo(22, 1); ctx.moveTo(16, 4); ctx.lineTo(21, 6); ctx.stroke();
+    ctx.strokeStyle = '#fff1cf'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, 2); ctx.lineTo(22, 1); ctx.moveTo(16, 4); ctx.lineTo(21, 6); ctx.stroke();
+    ctx.restore();
+
+    // head
+    ctx.save();
+    ctx.translate(33, bobY - 98 + (air ? -1 : 0));
+    ctx.rotate(0.045 * Math.sin(ph) + (air ? -0.08 : 0) + (startled ? -0.08 : 0));
+    const jawOpen = startled ? 0.42 : (air ? clamp(-(o.vy || 0) / 4200, 0, 0.16) : 0.03);
+
+    // lower jaw + mouth interior
+    ctx.save();
+    ctx.translate(-10, 6);
+    ctx.rotate(jawOpen);
+    ctx.beginPath(); rrect(ctx, 2, -12, 47, 14, 6);
+    paint(ctx, '#7a2135', INK, 3.2);
+    ctx.fillStyle = '#e85d6a';
+    ctx.beginPath(); ctx.ellipse(28, -2, 13, 4.2, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); rrect(ctx, 0, -2, 53, 16, [5, 13, 9, 7]);
+    const jg = ctx.createLinearGradient(0, -2, 0, 16);
+    jg.addColorStop(0, '#6cc670'); jg.addColorStop(1, '#469f5a');
+    paint(ctx, jg, INK, 4.2);
+    ctx.restore();
+
+    // upper head
+    ctx.beginPath(); rrect(ctx, -22, -27, 64, 36, [17, 18, 11, 14]);
+    const hg = ctx.createLinearGradient(0, -27, 0, 10);
+    hg.addColorStop(0, '#8fe083'); hg.addColorStop(0.6, '#63c06c'); hg.addColorStop(1, '#4aa75d');
+    paint(ctx, hg, INK, 4.5);
+    // snout shading + cheek
+    ctx.save();
+    ctx.beginPath(); rrect(ctx, -22, -27, 64, 36, [17, 18, 11, 14]); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.24)';
+    ctx.beginPath(); ctx.ellipse(8, -21, 19, 5, -0.08, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 128, 108, .34)';
+    ctx.beginPath(); ctx.ellipse(6, 1, 7.4, 4.6, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    // nostril
+    ctx.fillStyle = 'rgba(28, 58, 34, .82)';
+    ctx.beginPath(); ctx.ellipse(33, -13, 2.9, 2.2, -0.2, 0, TAU); ctx.fill();
+    // brow
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    const browY = startled ? -22 : -21;
+    ctx.beginPath(); ctx.moveTo(1, browY + 1); ctx.quadraticCurveTo(9, browY - 3, 19, browY + 1.5); ctx.stroke();
+    // eye
+    if (startled) {
+      ctx.beginPath(); ctx.arc(12, -10, 7.8, 0, TAU); paint(ctx, '#fffcf2', INK, 3);
+      ctx.beginPath(); ctx.arc(13.6, -10, 2.8, 0, TAU); paint(ctx, INK, null);
+    } else {
+      ctx.beginPath(); ctx.arc(12, -9, 7.2, 0, TAU); paint(ctx, '#fffdf4', INK, 3);
+      ctx.beginPath(); ctx.arc(14, -9, 4, 0, TAU); paint(ctx, INK, null);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(15.2, -10.6, 1.5, 0, TAU); ctx.fill();
+    }
+    // upper teeth peeking over the lip
+    for (const [tx, tw, th] of [[15, 4.4, 6.5], [24.5, 5, 7.6], [34, 4.4, 6.5]]) {
+      ctx.beginPath();
+      ctx.moveTo(tx - tw / 2, 8.4); ctx.lineTo(tx, 8.4 + th); ctx.lineTo(tx + tw / 2, 8.4); ctx.closePath();
+      paint(ctx, '#fff6e0', INK, 2.2);
+    }
+    ctx.restore();
+  }
+
   function drawChickenAt(x, feetY, o) {
     ctx.save();
     ctx.translate(x, feetY);
@@ -1174,7 +1454,8 @@
     } else {
       ctx.scale(S, S);
     }
-    drawChickenLocal(o);
+    if (dinoUnlocked) drawDinoLocal(o);
+    else drawChickenLocal(o);
     ctx.restore();
   }
 
@@ -1680,6 +1961,16 @@
       });
     }
   }
+  function addHitBurst(x, y, n) {
+    if (dinoUnlocked) {
+      // dinosaurs shed scales and sparks instead of feathers
+      addSparks(x, y, n, '#9be88a');
+      addSparks(x, y, Math.ceil(n * 0.5), '#ffd568');
+      addDust(x, y + 26, 4, 'rgb(196, 236, 170)', 1.1);
+    } else {
+      addFeathers(x, y, n);
+    }
+  }
 
   function addSparks(x, y, n, color) {
     for (let i = 0; i < n; i++) {
@@ -1971,6 +2262,7 @@
   const MAX_SPEED = 860;
   const SLIDE_MIN_TIME = 0.42;
   const SLIDE_MAX_TIME = 1.55;
+  const DINO_DISTANCE = 1000000;
   const scrollFactor = () => clamp(W / 1050, 0.62, 1);
   // Random speed surges: cruise → rush (faster) → slow (brief dip) → cruise.
   const SPEED_EVENT = {
@@ -1997,6 +2289,9 @@
   function fmtScore(n) {
     const s = String(Math.max(0, Math.floor(n || 0)));
     return s.padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmtInt(n) {
+    return String(Math.max(0, Math.floor(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
   function setText(el, text) {
     if (el && el.textContent !== text) el.textContent = text;
@@ -2058,6 +2353,33 @@
     document.body.dataset.muted = muted ? 'true' : 'false';
     els.soundBtn.setAttribute('aria-pressed', String(!muted));
     els.soundBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+  }
+  function syncDinoUi() {
+    document.body.dataset.dino = dinoUnlocked ? 'true' : 'false';
+    if (els.startDino) {
+      els.startDino.classList.toggle('is-unlocked', dinoUnlocked);
+      setText(els.startDinoLabel, dinoUnlocked ? 'Dino skin unlocked!' : 'Dino skin at 1,000,000 m');
+    }
+    canvas.setAttribute('aria-label', dinoUnlocked
+      ? 'Cluck and Dash game. A dinosaur runs along a farm road while a KFC owner chases behind.'
+      : 'Cluck and Dash game. A chicken runs along a farm road while a KFC owner chases behind.');
+  }
+  function unlockDinoSkin() {
+    if (dinoUnlocked) return false;
+    dinoUnlocked = true;
+    saveDinoSkin();
+    syncDinoUi();
+    const p = game.player;
+    const cy = GROUND_Y - p.y - 62 * S;
+    showToast('DINO SKIN UNLOCKED!', '1,000,000 m — Cluck is a dinosaur now!', 'dino', 4200);
+    Sound.sfx.dino();
+    addRing(playerX, cy, '#9be88a');
+    addRing(playerX, cy, '#ffd568');
+    addSparks(playerX, cy, 26, '#9be88a');
+    addSparks(playerX, cy, 12, '#ffd568');
+    addFloat('ROAR!', playerX + 10, cy - 88, '#9be88a', 38);
+    game.shake = Math.max(game.shake, 12);
+    return true;
   }
 
   // ========================================================================
@@ -2290,7 +2612,7 @@
     const p = game.player;
     o.dead = true;
     addDebris(o);
-    addFeathers(playerX + rand(-6, 10), GROUND_Y - p.y - 62 * S, 13);
+    addHitBurst(playerX + rand(-6, 10), GROUND_Y - p.y - 62 * S, 13);
     game.hearts = Math.max(0, game.hearts - 1);
     updateHearts(game.hearts);
     pulseVignette();
@@ -2328,7 +2650,7 @@
     game.overShown = false;
     game.shake = 24;
     game.hitFlash = 1;
-    addFeathers(playerX, GROUND_Y - p.y - 66 * S, 22);
+    addHitBurst(playerX, GROUND_Y - p.y - 66 * S, 22);
     releaseInputs();
     hideToast();
     Sound.stopMusic();
@@ -2477,6 +2799,9 @@
     moveWorld(travel);
     game.distance += travel / PX_PER_M;
     game.score = Math.floor(game.distance * 10) + game.cornBonus;
+
+    // Secret dino skin — unlocks the moment the run reaches 1,000,000 m
+    if (!dinoUnlocked && game.distance >= DINO_DISTANCE) unlockDinoSkin();
 
     // Time-of-day phases
     const ph = phaseIndexFor(game.distance);
@@ -2682,6 +3007,7 @@
     resetRun();
     setBodyState('ready');
     updateBestChips();
+    syncDinoUi();
     try { els.startBtn.focus({ preventScroll: true }); } catch (e) {}
   }
 
@@ -2697,13 +3023,17 @@
       saveBest(game.best);
     }
     const distInt = Math.floor(game.distance);
+    const distStr = fmtInt(distInt);
     setText(els.overScore, fmtScore(scoreInt));
-    setText(els.overDistance, distInt + ' m');
+    setText(els.overDistance, distStr + ' m');
     setText(els.overCorn, String(game.corn));
     setText(els.overBest, fmtScore(game.best));
+    els.overScreen.classList.toggle('big-scores', scoreInt >= 1000000 || distInt >= 100000);
     els.newBest.hidden = !game.newBest;
     let kicker = 'ORDER UP!';
-    let quip = 'The KFC owner had you plated in record time.';
+    let quip = dinoUnlocked
+      ? 'Even a dinosaur could not outrun the fryer. Better luck next time!'
+      : 'The KFC owner had you plated in record time.';
     if (game.newBest) {
       kicker = 'NEW PERSONAL BEST!';
       quip = distInt > 500
@@ -2773,6 +3103,7 @@
     resize();
     game.best = loadBest();
     syncSoundUi();
+    syncDinoUi();
     resetRun();
     setBodyState('ready');
     // Older browsers without `overflow: clip` could still programmatically scroll #app.
@@ -2905,6 +3236,7 @@
           speedModeTimer: game.speedModeTimer, lastRush: game.lastRush, lastSlow: game.lastSlow,
           W, S, playerX, baseGap, ownerGap: game.ownerGap,
           playerY: game.player.y, sliding: game.player.sliding, onGround: game.player.onGround,
+          dino: dinoUnlocked, dinoDistance: DINO_DISTANCE,
           obstacles: game.obstacles.map((o) => ({ type: o.type, x: o.x, dead: o.dead })),
           corns: game.corns.map((c) => ({ x: c.x, y: c.y, taken: c.taken }))
         }),
@@ -2917,6 +3249,12 @@
         setDistance: (d) => { game.distance = Math.max(0, d); },
         setInvincible: (n) => { game.invincible = Math.max(0, n); },
         clearStuff: () => { game.obstacles.length = 0; game.corns.length = 0; game.spawnTimer = 3; },
+        unlockDino: () => unlockDinoSkin(),
+        resetDino: () => {
+          dinoUnlocked = false;
+          try { localStorage.removeItem(DINO_KEY); } catch (e) { /* ignore */ }
+          syncDinoUi();
+        },
         start: startGame, pause: pauseGame, resume: resumeGame, menu: toMenu
       };
     }
