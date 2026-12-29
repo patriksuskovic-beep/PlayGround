@@ -32,12 +32,19 @@
       </div>
     </section>
 
+    <nav class="mode-picker" aria-label="Build mode">
+      <button class="mode-button active" data-mode="level" data-level="1" aria-pressed="true"><span>01</span><b>Starter Camp</b></button>
+      <button class="mode-button" data-mode="level" data-level="2" aria-pressed="false"><span>02</span><b>Bridge Hideout</b></button>
+      <button class="mode-button" data-mode="level" data-level="3" aria-pressed="false"><span>03</span><b>Moonlit Roost</b></button>
+      <button class="mode-button sandbox-button" data-mode="sandbox" aria-pressed="false"><span>∞</span><b>Sandbox</b></button>
+    </nav>
+
     <section class="mission-card" aria-label="Build goals">
       <div class="mission-title"><span class="flag-icon">✦</span><div><strong id="mission-name">Raise the treehouse</strong><small id="mission-hint">A sturdy perch for the whole crew.</small></div></div>
       <div class="goal-list" id="goal-list">
-        <div class="goal" data-goal="foundation"><span class="goal-check">1</span><span><b>Foundation</b><small>2 supports + a platform</small></span></div>
-        <div class="goal" data-goal="cozy"><span class="goal-check">2</span><span><b>Make it cozy</b><small>Leaf roof + a nest</small></span></div>
-        <div class="goal" data-goal="glow"><span class="goal-check">3</span><span><b>Light the way</b><small>Hang 2 glowbug jars</small></span></div>
+        <div class="goal" data-goal="foundation"><span class="goal-check">1</span><span><b id="goal-foundation-name">Foundation</b><small id="goal-foundation-detail">2 supports + a platform</small></span></div>
+        <div class="goal" data-goal="cozy"><span class="goal-check">2</span><span><b id="goal-cozy-name">Make it cozy</b><small id="goal-cozy-detail">Leaf roof + a nest</small></span></div>
+        <div class="goal" data-goal="glow"><span class="goal-check">3</span><span><b id="goal-glow-name">Light the way</b><small id="goal-glow-detail">Hang 2 glowbug jars</small></span></div>
       </div>
       <div class="mission-progress"><div class="progress-track"><span id="progress-fill"></span></div><span id="progress-label">0 / 3</span></div>
     </section>

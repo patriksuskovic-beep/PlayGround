@@ -8,7 +8,7 @@ const ui = {
   goals: [...document.querySelectorAll('.goal')], celebration: document.querySelector('#celebration'),
   modal: document.querySelector('#help-modal')
 };
-const state = { wood: 8, tool: 'timber', pieces: [], pointer: null, hover: null, completed: false, toastTimer: 0, time: 0, sceneH: 620 };
+const state = { mode: 'level', level: 1, wood: 8, startingWood: 8, tool: 'timber', pieces: [], pointer: null, hover: null, completed: false, toastTimer: 0, time: 0, sceneH: 620 };
 const buildZone = { left: 690, right: 1190, top: 110 };
 const resourceCost = { timber: 1, vine: 0, roof: 2, nest: 1, light: 0 };
 const goalState = { foundation: false, cozy: false, glow: false };
@@ -219,25 +219,31 @@ function selectTool(name) {
   setSpeech(lines[name]);
 }
 function addPiece(piece) {
-  const cost=resourceCost[piece.type];
-  if(state.wood<cost){showToast('The wood pile is empty! Try another piece.');setSpeech('We need more wood for that one.');return false;}
+  const cost=state.mode==='sandbox'?0:resourceCost[piece.type];
+  if(state.mode!=='sandbox'&&state.wood<cost){showToast('The wood pile is empty! Try another piece.');setSpeech('We need more wood for that one.');return false;}
   state.wood-=cost;state.pieces.push(piece);updateGame();
   const cheers=['Nice work, team!','That’s looking dino-mite!','A little more leafy magic!','Our hideaway is taking shape!'];
   setSpeech(cheers[state.pieces.length%cheers.length]);return true;
 }
 function countGoals() {
-  let supports=0,platforms=0,roof=0,nest=0,lights=0;
+  let supports=0,platforms=0,vines=0,roof=0,nest=0,lights=0;
   for(const p of state.pieces){
     if(p.type==='timber'){const dx=Math.abs(p.b.x-p.a.x),dy=Math.abs(p.b.y-p.a.y),len=Math.hypot(dx,dy);if(len>45&&dy>dx*1.45)supports++;if(len>65&&dx>dy*1.65)platforms++;}
+    if(p.type==='vine')vines++;
     if(p.type==='roof')roof++;if(p.type==='nest')nest++;if(p.type==='light')lights++;
   }
-  return {supports,platforms,roof,nest,lights,foundation:supports>=2&&platforms>=1,cozy:roof>=1&&nest>=1,glow:lights>=2};
+  if(state.mode==='sandbox')return {supports,platforms,vines,roof,nest,lights,foundation:true,cozy:true,glow:true};
+  if(state.level===2)return {supports,platforms,vines,roof,nest,lights,foundation:supports>=2&&platforms>=1,cozy:vines>=2&&platforms>=1,glow:nest>=1&&lights>=1};
+  if(state.level===3)return {supports,platforms,vines,roof,nest,lights,foundation:supports>=3&&platforms>=2,cozy:roof>=2&&nest>=1,glow:lights>=3};
+  return {supports,platforms,vines,roof,nest,lights,foundation:supports>=2&&platforms>=1,cozy:roof>=1&&nest>=1,glow:lights>=2};
 }
 function updateGame() {
   const goals=countGoals();goalState.foundation=goals.foundation;goalState.cozy=goals.cozy;goalState.glow=goals.glow;
   ui.goals.forEach(el=>el.classList.toggle('done',goalState[el.dataset.goal]));
-  const done=Object.values(goalState).filter(Boolean).length;ui.progress.style.width=`${done/3*100}%`;ui.progressLabel.textContent=`${done} / 3`;
-  ui.wood.textContent=state.wood;ui.undo.disabled=!state.pieces.length;ui.finish.disabled=done<3||state.completed;
+  const done=state.mode==='sandbox'?3:Object.values(goalState).filter(Boolean).length;
+  ui.progress.style.width=`${done/3*100}%`;ui.progressLabel.textContent=state.mode==='sandbox'?'Free build':`${done} / 3`;
+  ui.wood.textContent=state.mode==='sandbox'?'∞':state.wood;
+  ui.undo.disabled=!state.pieces.length;ui.finish.disabled=state.mode==='sandbox'?false:done<3||state.completed;
   if(done===1&&!state._firstGoal){state._firstGoal=true;setSpeech('A sturdy foundation! Dino-tastic!')}
   if(done===2&&!state._secondGoal){state._secondGoal=true;setSpeech('A nest and a leafy roof—so cozy!')}
   if(done===3&&!state.completed){setSpeech('All that’s left is the big finish!')}
@@ -284,9 +290,44 @@ canvas.addEventListener('pointerup',event=>{
 canvas.addEventListener('pointercancel',()=>{state.pointer=null;requestRender();});
 canvas.addEventListener('pointerleave',()=>{if(!state.pointer)state.hover=null;});
 ui.tools.forEach(button=>button.addEventListener('click',()=>selectTool(button.dataset.tool)));
+
+const modeConfig={
+  1:{wood:8,mission:'Raise the treehouse',hint:'A sturdy perch for the whole crew.',foundation:['Foundation','2 supports + a platform'],cozy:['Make it cozy','Leaf roof + a nest'],glow:['Light the way','Hang 2 glowbug jars']},
+  2:{wood:11,mission:'Build the bridge hideout',hint:'Cross the canopy and add a cozy vine bridge.',foundation:['Strong foundation','2 supports + a platform'],cozy:['Vine bridge','2 vines + a platform'],glow:['Move in','Nest + 1 glowbug jar']},
+  3:{wood:15,mission:'Raise the moonlit roost',hint:'A grand perch for three lights and two roofs.',foundation:['Grand foundation','3 supports + 2 platforms'],cozy:['Double canopy','2 roofs + a nest'],glow:['Moonlit glow','Hang 3 glowbug jars']}
+};
+
+function resetMode(mode,level=1){
+  state.mode=mode;state.level=level;state.pieces=[];state.pointer=null;state.hover=null;state.completed=false;state._firstGoal=false;state._secondGoal=false;
+  ui.celebration.classList.remove('show');
+  if(mode==='sandbox'){
+    state.wood=Infinity;state.startingWood=Infinity;
+    document.querySelector('#mission-name').textContent='Free-build clearing';
+    document.querySelector('#mission-hint').textContent='Unlimited pieces. Build any treehouse you imagine.';
+    document.querySelector('#goal-foundation-name').textContent='Create';document.querySelector('#goal-foundation-detail').textContent='Add timber and vines';
+    document.querySelector('#goal-cozy-name').textContent='Decorate';document.querySelector('#goal-cozy-detail').textContent='Place roofs and nests';
+    document.querySelector('#goal-glow-name').textContent='Celebrate';document.querySelector('#goal-glow-detail').textContent='Finish whenever ready';
+  }else{
+    const config=modeConfig[level];state.wood=config.wood;state.startingWood=config.wood;
+    document.querySelector('#mission-name').textContent=config.mission;document.querySelector('#mission-hint').textContent=config.hint;
+    [['foundation','foundation'],['cozy','cozy'],['glow','glow']].forEach(([key,goal])=>{
+      document.querySelector(`#goal-${goal}-name`).textContent=config[key][0];document.querySelector(`#goal-${goal}-detail`).textContent=config[key][1];
+    });
+  }
+  document.querySelectorAll('.mode-button').forEach(button=>{
+    const active=mode==='sandbox'?button.dataset.mode==='sandbox':button.dataset.mode==='level'&&Number(button.dataset.level)===level;
+    button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  });
+  document.querySelector('.scene-tag span:last-child').textContent=mode==='sandbox'?'∞':String(level).padStart(2,'0');
+  selectTool('timber');updateGame();setSpeech(mode==='sandbox'?'Welcome to the free-build clearing!':'Let’s tackle this new build!');
+}
+
+document.querySelectorAll('.mode-button').forEach(button=>button.addEventListener('click',()=>resetMode(button.dataset.mode,Number(button.dataset.level)||1)));
+
 ui.undo.addEventListener('click',()=>{
   const piece=state.pieces.pop();if(!piece)return;
-  state.wood+=resourceCost[piece.type];updateGame();setSpeech('No worries, we can try that again!');
+  if(state.mode!=='sandbox')state.wood+=resourceCost[piece.type];
+  updateGame();setSpeech('No worries, we can try that again!');
 });
 ui.finish.addEventListener('click',()=>{
   if(ui.finish.disabled)return;
